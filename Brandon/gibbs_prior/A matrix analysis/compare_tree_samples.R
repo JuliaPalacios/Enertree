@@ -16,9 +16,9 @@ suppressPackageStartupMessages({
 })
 
 # Edit this when running the whole file with RStudio's Run button.
-# Example: experiment_id <- "20261024_184601"
+# Example: experiment_id <- "n10_initbeta_0p01"
 # A command-line experiment argument takes precedence over this setting.
-experiment_id <- "20261025_231748"
+experiment_id <- "n10_initbeta_0p5"
 
 source_file <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 compare_console_run <- FALSE

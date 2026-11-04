@@ -16,12 +16,41 @@
 # source("Brandon/gibbs_prior/VB_master_A.R")
 # fit <- run_VB_master_A(num_tips=6, num_grad_desc_steps=20,
 #                       output_dir="/private/tmp/VB_master_A_test")
-# Rscript Brandon/gibbs_prior/VB_master_A.R [output_dir] runs defaults.
+# Rscript Brandon/gibbs_prior/VB_master_A.R --name NAME saves a named run.
+# A positional output_dir still works; with neither, a timestamp is used.
+
+# Edit this when running the whole file with RStudio's Run button.
+vb_A_experiment_name <- NULL
 
 vb_A_source_file <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 if (is.null(vb_A_source_file)) {
   vb_A_file_arg <- grep("^--file=", commandArgs(), value = TRUE)
   if (length(vb_A_file_arg)) vb_A_source_file <- sub("^--file=", "", vb_A_file_arg[1L])
+}
+if (!is.null(vb_A_source_file) && !file.exists(vb_A_source_file)) {
+  vb_A_source_file <- gsub("~\\+~", " ", vb_A_source_file)
+}
+
+vb_A_script_dir <- function() {
+  candidates <- c(vb_A_source_file, file.path(getwd(), "VB_master_A.R"),
+                  file.path(getwd(), "Brandon", "gibbs_prior", "VB_master_A.R"))
+  for (candidate in candidates) {
+    if (file.exists(candidate)) return(dirname(normalizePath(candidate, mustWork = TRUE)))
+  }
+  stop("Cannot locate VB_master_A.R; set the working directory to gibbs_prior or source the file.")
+}
+
+vb_A_resolve_output_dir <- function(output_dir = NULL, experiment_name = NULL,
+                                    log_root = file.path(vb_A_script_dir(), "logs", "VB_master_A")) {
+  if (is.null(experiment_name)) return(output_dir)
+  if (!is.null(output_dir)) stop("Use either experiment_name or output_dir, not both.")
+  if (!is.character(experiment_name) || length(experiment_name) != 1L ||
+      is.na(experiment_name) || !grepl("^[A-Za-z0-9][A-Za-z0-9_-]*$", experiment_name)) {
+    stop("experiment_name must be one folder name using letters, digits, underscores or hyphens.")
+  }
+  named_dir <- file.path(log_root, experiment_name)
+  if (file.exists(named_dir)) stop("Experiment folder already exists: ", named_dir)
+  named_dir
 }
 # A-matrix validation, RNNI sampling and gradients are provided by phylodyn.
 # Install phylodyn with the updated R/VB_Utils.R before running this script.
@@ -88,11 +117,13 @@ vb_A_uniform_draw <- function(leaf_order) {
 run_VB_master_A <- function(num_tips = 10L, rate = 0.01, step_size = 0.1,
                             num_samps = 200L, num_unif_samples = 10000L,
                             num_grad_desc_steps = 5000L, take_every = 20L,
-                            burnin = 1000L, num_chains = 2L, beta_init = 0.01,
+                            burnin = 1000L, num_chains = 2L, beta_init = 0.1,
                             init_method = c("upgma", "caterpillar"), seed = 42L,
                             sequences = NULL, coal_times = NULL, true_tree = NULL,
                             log_every = 25L, max_likelihood_cache = 100000L,
-                            output_dir = NULL, make_plots = interactive()) {
+                            output_dir = NULL, experiment_name = NULL,
+                            make_plots = interactive()) {
+  output_dir <- vb_A_resolve_output_dir(output_dir, experiment_name)
   suppressPackageStartupMessages({
     library(ape); library(phylodyn); library(phyclust)
     library(phangorn); library(phylotools); library(fmatrix)
@@ -108,6 +139,12 @@ run_VB_master_A <- function(num_tips = 10L, rate = 0.01, step_size = 0.1,
   }
   if (!is.finite(rate) || rate <= 0 || !is.finite(step_size) || step_size <= 0 ||
       !is.finite(beta_init) || beta_init < 0) stop("Invalid rate, step_size or beta_init.")
+  if (!is.null(output_dir)) {
+    created <- dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+    if (!dir.exists(output_dir) || (!is.null(experiment_name) && !created)) {
+      stop("Could not create a new experiment folder: ", output_dir)
+    }
+  }
   if (!is.null(seed)) set.seed(seed)
   if (!make_plots) {
     grDevices::pdf(file = NULL)
@@ -218,7 +255,6 @@ run_VB_master_A <- function(num_tips = 10L, rate = 0.01, step_size = 0.1,
                         acceptance = NA_real_, min_likelihood_ess = NA_real_,
                         chain_mean_difference = NA_real_, gradient_norm = NA_real_,
                         step_norm = NA_real_)
-  if (!is.null(output_dir)) dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   for (i in seq_len(num_grad_desc_steps)) {
     batch <- draw_batch(theta_est, chain_states)
     chain_states <- lapply(batch$chains, `[[`, "final")
@@ -262,6 +298,7 @@ run_VB_master_A <- function(num_tips = 10L, rate = 0.01, step_size = 0.1,
                                num_unif_samples = num_unif_samples, take_every = take_every,
                                burnin = burnin, num_grad_desc_steps = num_grad_desc_steps,
                                beta_init = beta_init, init_method = init_method, seed = seed,
+                               experiment_name = experiment_name,
                                log_prior = log_prior, likelihood_cache_size = cache_size,
                                elapsed_seconds = proc.time()[["elapsed"]] - start_time,
                                sampler = "rank/NNI Metropolis-Hastings; persistent chains",
@@ -294,8 +331,20 @@ run_VB_master_A <- function(num_tips = 10L, rate = 0.01, step_size = 0.1,
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  script_dir <- if (!is.null(vb_A_source_file)) dirname(normalizePath(vb_A_source_file)) else getwd()
-  output_dir <- if (length(args)) args[1L] else file.path(script_dir, "logs", "VB_master_A", format(Sys.time(), "%Y%m%d_%H%M%S"))
-  fit <- run_VB_master_A(output_dir = output_dir)
+  if (length(args) == 2L && identical(args[1L], "--name")) {
+    fit <- run_VB_master_A(experiment_name = args[2L])
+  } else if (length(args) == 1L && startsWith(args[1L], "--name=")) {
+    fit <- run_VB_master_A(experiment_name = sub("^--name=", "", args[1L]))
+  } else if (length(args) == 1L && !startsWith(args[1L], "--")) {
+    fit <- run_VB_master_A(output_dir = args[1L])
+  } else if (length(args) == 0L && !is.null(vb_A_experiment_name)) {
+    fit <- run_VB_master_A(experiment_name = vb_A_experiment_name)
+  } else if (length(args) == 0L) {
+    output_dir <- file.path(vb_A_script_dir(), "logs", "VB_master_A",
+                            format(Sys.time(), "%Y%m%d_%H%M%S"))
+    fit <- run_VB_master_A(output_dir = output_dir)
+  } else {
+    stop("Usage: Rscript VB_master_A.R [output_dir] or Rscript VB_master_A.R --name NAME")
+  }
 }
 

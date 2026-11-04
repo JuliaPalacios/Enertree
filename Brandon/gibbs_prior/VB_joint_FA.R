@@ -1,5 +1,8 @@
 # Joint F-geometry / labeled A variational prototype. Source without running.
-# Rscript Brandon/gibbs_prior/VB_joint_FA.R runs a 10-tip example in memory.
+# Rscript Brandon/gibbs_prior/VB_joint_FA.R --name NAME saves a named run.
+
+# Edit this when running the whole file with RStudio's Run button.
+fa_experiment_name <- NULL
 
 fa_source_dir <- local({
   file <- tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
@@ -7,8 +10,12 @@ fa_source_dir <- local({
     arg <- grep("^--file=", commandArgs(), value = TRUE)
     if (length(arg)) file <- sub("^--file=", "", arg[1])
   }
-  if (is.null(file)) file <- "Brandon/gibbs_prior/VB_joint_FA.R"
-  dirname(normalizePath(file, mustWork = TRUE))
+  if (!is.null(file) && !file.exists(file)) file <- gsub("~\\+~", " ", file)
+  candidates <- c(file, "VB_joint_FA.R", "Brandon/gibbs_prior/VB_joint_FA.R")
+  for (candidate in candidates) {
+    if (file.exists(candidate)) return(dirname(normalizePath(candidate, mustWork = TRUE)))
+  }
+  stop("Cannot locate VB_joint_FA.R; set the working directory to gibbs_prior or source the file.")
 })
 source(file.path(fa_source_dir, "VB_master_A.R"), local = TRUE)
 suppressPackageStartupMessages(library(ape)) # phylodyn::update_time uses write.tree()
@@ -170,12 +177,21 @@ fa_fit <- function(sequences, coal_times, rate = 0.01, steps = 10L,
                    samples_per_chain = 40L, chains = 2L, burnin = 300L,
                    thin = 10L, step_size = 0.1, seed = 42L,
                    reference_n = 2000L, init_beta = 0.25,
-                   init_theta_scale = 0.3, ais_particles = 128L) {
+                   init_theta_scale = 0.1, ais_particles = 128L,
+                   output_dir = NULL, experiment_name = NULL) {
+  output_dir <- vb_A_resolve_output_dir(
+    output_dir, experiment_name, file.path(fa_source_dir, "logs", "VB_joint_FA"))
   set.seed(seed)
   n <- length(sequences)
   stopifnot(n >= 3L, length(coal_times) == n - 1L,
             !is.unsorted(coal_times, strictly = TRUE),
             length(names(sequences)) == n, !anyDuplicated(names(sequences)))
+  if (!is.null(output_dir)) {
+    created <- dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+    if (!dir.exists(output_dir) || (!is.null(experiment_name) && !created)) {
+      stop("Could not create a new experiment folder: ", output_dir)
+    }
+  }
   upgma <- phangorn::upgma(phangorn::dist.hamming(sequences))
   initial <- vb_A_from_tree(phylodyn:::update_time(upgma, coal_times), names(sequences))
   M <- fa_F(initial, coal_times)
@@ -217,6 +233,10 @@ fa_fit <- function(sequences, coal_times, rate = 0.01, steps = 10L,
                                     mean_loglik = mean(ll),
                                     acceptance = mean(vapply(batches, `[[`, numeric(1), "acceptance")),
                                     beta = exp(g))
+    if (!is.null(output_dir)) {
+      utils::write.csv(do.call(rbind, trace[seq_len(iteration)]),
+                       file.path(output_dir, "trace.csv"), row.names = FALSE)
+    }
   }
   final <- lapply(states, fa_sample, M = M, g = g, theta = theta,
                   coal_times = coal_times, n_samples = samples_per_chain,
@@ -224,19 +244,49 @@ fa_fit <- function(sequences, coal_times, rate = 0.01, steps = 10L,
   reference <- replicate(reference_n, fa_uniform_draw(names(sequences)), simplify = FALSE)
   normalization <- fa_logZ_reference(reference, M, g, theta, coal_times)
   ais <- fa_logZ_ais(M, g, theta, coal_times, particles = ais_particles)
-  list(M = M, g = g, theta = theta, chains = final, trace = do.call(rbind, trace),
-       normalization = normalization, ais = ais, coal_times = coal_times, rate = rate,
-       labels = names(sequences), seed = seed, likelihood_cache_size = length(ls(likelihood_cache)))
+  result <- list(M = M, g = g, theta = theta, chains = final, trace = do.call(rbind, trace),
+                 normalization = normalization, ais = ais, coal_times = coal_times, rate = rate,
+                 labels = names(sequences), sequences = sequences, seed = seed,
+                 likelihood_cache_size = length(ls(likelihood_cache)),
+                 config = list(steps = steps, samples_per_chain = samples_per_chain,
+                               chains = chains, burnin = burnin, thin = thin,
+                               step_size = step_size, reference_n = reference_n,
+                               init_beta = init_beta, init_theta_scale = init_theta_scale,
+                               ais_particles = ais_particles,
+                               experiment_name = experiment_name))
+  if (!is.null(output_dir)) saveRDS(result, file.path(output_dir, "result.rds"))
+  result
 }
 
 if (sys.nframe() == 0L) {
-  data_dir <- file.path(fa_source_dir, "A matrix analysis", "outputs", "20261024_184601")
-  previous <- readRDS(file.path(fa_source_dir, "logs", "VB_master_A", "20261024_184601", "result.rds"))
+  args <- commandArgs(trailingOnly = TRUE)
+  if (length(args) == 2L && identical(args[1L], "--name")) {
+    output_dir <- NULL
+    experiment_name <- args[2L]
+  } else if (length(args) == 1L && startsWith(args[1L], "--name=")) {
+    output_dir <- NULL
+    experiment_name <- sub("^--name=", "", args[1L])
+  } else if (length(args) == 1L && !startsWith(args[1L], "--")) {
+    output_dir <- args[1L]
+    experiment_name <- NULL
+  } else if (length(args) == 0L && !is.null(fa_experiment_name)) {
+    output_dir <- NULL
+    experiment_name <- fa_experiment_name
+  } else if (length(args) == 0L) {
+    output_dir <- file.path(fa_source_dir, "logs", "VB_joint_FA",
+                            format(Sys.time(), "%Y%m%d_%H%M%S"))
+    experiment_name <- NULL
+  } else {
+    stop("Usage: Rscript VB_joint_FA.R [output_dir] or Rscript VB_joint_FA.R --name NAME")
+  }
+  data_dir <- file.path(fa_source_dir, "A matrix analysis", "outputs", "n10_initbeta_0p01")
+  previous <- readRDS(file.path(fa_source_dir, "logs", "VB_master_A", "n10_initbeta_0p01", "result.rds"))
   sequences <- phangorn::as.phyDat(ape::read.FASTA(file.path(data_dir, "sequences.fasta")))
   stopifnot(identical(sequences, previous$sequences))
   fit <- fa_fit(sequences, previous$coal_times, rate = previous$config$rate,
                 steps = 50L, samples_per_chain = 100L, chains = 2L,
-                burnin = 400L, thin = 10L, reference_n = 3000L)
+                burnin = 400L, thin = 10L, reference_n = 3000L,
+                output_dir = output_dir, experiment_name = experiment_name)
   print(tail(fit$trace, 1L), row.names = FALSE)
   cat("Normalizer diagnostics (not an ELBO):\n")
   print(list(reference = fit$normalization, ais = fit$ais))

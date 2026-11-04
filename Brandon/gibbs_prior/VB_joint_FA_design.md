@@ -103,13 +103,14 @@ and need not itself be a valid F-matrix. The A root row and mean of the
 bottom row are fixed as score gauges. MCMC ESS and agreement among chains
 must be checked separately from topology fit.
 
-`exact_compare_VB_joint_FA.R` uses six taxa from the archived ten-tip
-alignment and evaluates all 2,700 fixed-time sequence posterior states.
-The repository has exact F-prior utilities, but no earlier six-tip exact
-sequence-posterior comparison was found. The ten-tip example runs in memory.
-The exact comparison prints its summary and writes a four-panel PNG by
-default at `Brandon/gibbs_prior/joint_FA_exact_diagnostics.png`. A positional
-argument chooses a different PNG path.
+`exact_compare_VB_joint_FA.R` reads the saved six-tip A-only fit at
+`logs/VB_master_A/n6_initbeta_0p1/result.rds`. It uses exactly the same
+sequences, coalescent times, mutation rate, UPGMA A center, and starting A
+weight `beta = 0.1`. It evaluates all 2,700 fixed-time posterior states.
+The joint fit runs in memory; the script writes only the four-panel PNG at
+`joint_FA_exact_n6_initbeta_0p1.png` unless another plot path is supplied.
+The standalone ten-tip example in `VB_joint_FA.R` is a separate run and
+does not enter the exact comparison.
 
 The plot's four panels show: (1) `KL(q || exact posterior)` for four model
 distributions; (2) exact versus learned clade probabilities; (3) probabilities
@@ -118,11 +119,18 @@ and (4) the expected number of differing A entries between two independent
 draws. If `p_ij` is the inclusion probability of A entry `(i,j)`, the last
 quantity is `sum_ij 2 p_ij (1-p_ij)`.
 
-The four model bars are the uniform labeled-history prior, an F-only model
-with uniform labels conditional on F, the same fitted F parameters paired
-with the initial A weights, and the fully learned F+A model. The F-only and
-initial-A bars are **ablations of the joint fit**, not separately optimized
-variational fits. No BEAST trees are used in these plots.
+The four model bars are the uniform labeled-history prior, the starting
+**A-only** distribution at `beta = 0.1`, the fixed A center at `beta = 1`,
+and the learned joint F+A distribution. The first three match the A-only
+exact comparison exactly. The fitted F-only and saved A-only learned KL
+values are printed as separate diagnostics. No BEAST trees are used in
+these plots. The summary also reports within-chain log-likelihood ESS and
+final acceptance separately from exact topology error. The 25-step joint
+run was poor on this six-tip case (TV 0.982, KL 24.14 nats); increasing to
+100 steps improved KL to 8.54 with F initialization 0.25, but TV remained
+0.991 and final acceptance was only 0.089. These runs are not accurate
+posterior approximations; more iterations alone have not yet fixed the
+mixing and optimization problem.
 
 From the repository root:
 

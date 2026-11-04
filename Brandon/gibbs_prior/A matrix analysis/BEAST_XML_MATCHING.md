@@ -1,20 +1,20 @@
 # How the matched BEAST XML was made
 
-This note records how `outputs/20261025_221200/beast_matched_A.xml` was made for
+This note records how `outputs/n6_initbeta_0p01/beast_matched_A.xml` was made for
 the six-tip A-matrix experiment. The same procedure was used earlier for
-`outputs/20261024_184601/beast_matched_A.xml` (ten tips). The purpose is to
+`outputs/n10_initbeta_0p01/beast_matched_A.xml` (ten tips). The purpose is to
 compare BEAST tree samples with `VB_master_A.R` on the **same conditional tree
 model**, rather than changing the sequence model or allowing BEAST to estimate
 the node times that VI holds fixed.
 
 ## Source files
 
-- Fitted VI result: `../logs/VB_master_A/20261025_221200/result.rds`.
-- Exported alignment: `outputs/20261025_221200/sequences.fasta`, created by
+- Fitted VI result: `../logs/VB_master_A/n6_initbeta_0p01/result.rds`.
+- Exported alignment: `outputs/n6_initbeta_0p01/sequences.fasta`, created by
   `export_final_A_samples.R` from that result. It has six taxa (`t1` through
   `t6`) and 1,000 DNA sites. The XML embeds these sequences, so BEAST does not
   read the FASTA separately when it runs.
-- XML template: `outputs/20261024_184601/beast_matched_A.xml`. I copied its
+- XML template: `outputs/n10_initbeta_0p01/beast_matched_A.xml`. I copied its
   structure, replaced all sequence entries with the six-tip FASTA, replaced
   the starting Newick tree, and set the clock rate from the six-tip fit.
   The ten-tip sequences and starting tree were **not** retained.
@@ -46,7 +46,7 @@ phangorn likelihood used in VI. From `Brandon/gibbs_prior` as the R working
 directory:
 
 ```r
-fit <- readRDS("logs/VB_master_A/20261025_221200/result.rds")
+fit <- readRDS("logs/VB_master_A/n6_initbeta_0p01/result.rds")
 score <- function(tree) as.numeric(phangorn::pml(
   tree, fit$sequences, bf = rep(0.25, 4),
   Q = c(1, 2, 1, 1, 2, 1), rate = fit$config$rate
@@ -75,7 +75,7 @@ From the repository root, run in the six-tip output folder (the BEAST launcher
 here does not handle a full input path containing spaces reliably):
 
 ```sh
-cd "Brandon/gibbs_prior/A matrix analysis/outputs/20261025_221200"
+cd "Brandon/gibbs_prior/A matrix analysis/outputs/n6_initbeta_0p01"
 "/Applications/BEAST 2.7.7/bin/beast" beast_matched_A.xml
 ```
 
@@ -116,11 +116,11 @@ If `VB_master_A.R` changes its likelihood, rate, time treatment, or prior,
 update the XML model accordingly; copying this file alone would then no
 longer give a matched comparison.
 
-## Experiment `20261025_231748`
+## Experiment `n10_initbeta_0p5`
 
-`outputs/20261025_231748/beast_matched_A.xml` was made by the same procedure,
-using `../logs/VB_master_A/20261025_231748/result.rds` and the matching
-`outputs/20261025_231748/sequences.fasta`. This fit has ten taxa, 1,000 sites,
+`outputs/n10_initbeta_0p5/beast_matched_A.xml` was made by the same procedure,
+using `../logs/VB_master_A/n10_initbeta_0p5/result.rds` and the matching
+`outputs/n10_initbeta_0p5/sequences.fasta`. This fit has ten taxa, 1,000 sites,
 rate `0.01`, and the same fixed event times as the earlier ten-tip experiment.
 The exported FASTA was checked against the saved fit's sequences.
 

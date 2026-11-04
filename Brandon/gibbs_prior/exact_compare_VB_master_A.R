@@ -1,6 +1,6 @@
 # Exact fixed-time posterior comparison for a saved six-tip A-only fit.
 # From the repository root:
-# Rscript Brandon/gibbs_prior/exact_compare_VB_master_A.R [result.rds] [plot.png]
+# Rscript Brandon/gibbs_prior/exact_compare_VB_master_A.R [result.rds] [plot.png] [fixed_beta]
 # The script reads the fit's own sequences, times, rate, and A weights. It does
 # not refit the model or use BEAST trees.
 
@@ -73,8 +73,11 @@ plot_exact_compare_VB_master_A <- function(result, file) {
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
   posterior <- result$posterior
   models <- result$models
-  labels <- c("Uniform\nprior", "Initial A\nweights", "Learned A\nweights")
-  colors <- c("#999999", "#8063A8", "#1681A1")
+  labels <- c("Uniform\nprior",
+              sprintf("Starting A\n(beta = %g)", result$beta_init),
+              sprintf("Fixed A center\n(beta = %g)", result$fixed_beta),
+              "Learned A\nweights")
+  colors <- c("#999999", "#CF6843", "#8063A8", "#1681A1")
   kl <- vapply(models, exact_A_kl, numeric(1), logp = result$logposterior)
   spread <- c(posterior = exact_A_spread(posterior, result$A_values),
               vapply(models, exact_A_spread, numeric(1), values = result$A_values))
@@ -90,7 +93,7 @@ plot_exact_compare_VB_master_A <- function(result, file) {
   box(bty = "l")
 
   plot(result$exact_clade, result$learned_clade, pch = 19,
-       col = grDevices::adjustcolor(colors[3L], alpha.f = 0.75),
+       col = grDevices::adjustcolor(colors[4L], alpha.f = 0.75),
        xlim = c(0, 1), ylim = c(0, 1), asp = 1,
        xlab = "Exact posterior clade probability",
        ylab = "A-only variational clade probability",
@@ -102,12 +105,12 @@ plot_exact_compare_VB_master_A <- function(result, file) {
   barplot(rbind("Exact posterior" = posterior[top],
                 "Learned A weights" = models$learned[top]),
           beside = TRUE, names.arg = seq_along(top),
-          col = c("#333333", colors[3L]), border = NA,
+          col = c("#333333", colors[4L]), border = NA,
           ylim = c(0, max(c(posterior[top], models$learned[top])) * 1.1),
           xlab = "Genealogy, ordered by exact posterior probability",
           ylab = "Probability", main = "Top ten labeled ranked genealogies")
   legend("topright", legend = c("Exact posterior", "Learned A weights"),
-         fill = c("#333333", colors[3L]), bty = "n", cex = 0.8)
+         fill = c("#333333", colors[4L]), bty = "n", cex = 0.8)
   box(bty = "l")
 
   barplot(spread, names.arg = c("Posterior", labels),
@@ -121,13 +124,17 @@ plot_exact_compare_VB_master_A <- function(result, file) {
 
 run_exact_compare_VB_master_A <- function(
     result_file = exact_A_find_fit(),
-    plot_file = file.path(dirname(result_file), "exact_posterior_comparison.png")) {
+    plot_file = file.path(dirname(result_file), "exact_posterior_comparison.png"),
+    fixed_beta = 1) {
   fit <- readRDS(result_file)
   labels <- names(fit$sequences)
   n <- length(labels)
+  if (length(fixed_beta) != 1L || !is.finite(fixed_beta) || fixed_beta < 0)
+    stop("fixed_beta must be one nonnegative finite number.")
   if (n != 6L || !identical(colnames(fit$theta), labels) ||
       !identical(dim(fit$theta), c(n - 1L, n)) ||
       !identical(dim(fit$theta_initial), dim(fit$theta)) ||
+      !identical(dim(fit$A0), dim(fit$theta)) ||
       length(fit$coal_times) != n - 1L || !is.finite(fit$config$rate)) {
     stop("The saved result must contain a consistent six-tip A-only fit.")
   }
@@ -145,9 +152,15 @@ run_exact_compare_VB_master_A <- function(
   logposterior <- loglik - exact_A_logsumexp(loglik)
   posterior <- exp(logposterior)
   initial_score <- as.numeric(A_values %*% as.vector(fit$theta_initial))
+  # This is a fixed-center comparison, not the initialization of the saved fit.
+  # Binary A gives -beta * ||A-A0||^2 = <beta*(2*A0-1), A> + constant.
+  fixed_theta <- fixed_beta * (2 * fit$A0 - 1)
+  fixed_theta[1L, ] <- 0
+  fixed_score <- as.numeric(A_values %*% as.vector(fixed_theta))
   learned_score <- as.numeric(A_values %*% as.vector(fit$theta))
   models <- list(prior = rep(1 / length(states), length(states)),
-                 initial_A = exp(initial_score - exact_A_logsumexp(initial_score)),
+                 starting_A = exp(initial_score - exact_A_logsumexp(initial_score)),
+                 fixed_A = exp(fixed_score - exact_A_logsumexp(fixed_score)),
                  learned = exp(learned_score - exact_A_logsumexp(learned_score)))
   clades <- lapply(states, function(A) vapply(seq.int(2L, nrow(A)),
     function(i) paste(sort(labels[A[i, ] == 1L]), collapse = "|"), ""))
@@ -158,15 +171,18 @@ run_exact_compare_VB_master_A <- function(
   learned_clade <- as.numeric(crossprod(models$learned, incidence))
   summary <- data.frame(n = n, states = length(states),
                         beta_init = fit$config$beta_init,
+                        fixed_beta = fixed_beta,
                         total_variation = sum(abs(posterior - models$learned)) / 2,
                         clade_mae = mean(abs(exact_clade - learned_clade)),
                         kl_prior = exact_A_kl(models$prior, logposterior),
-                        kl_initial = exact_A_kl(models$initial_A, logposterior),
+                        kl_initial = exact_A_kl(models$starting_A, logposterior),
+                        kl_fixed = exact_A_kl(models$fixed_A, logposterior),
                         kl_to_posterior = exact_A_kl(models$learned, logposterior),
                         exact_logZ_A = exact_A_logsumexp(learned_score))
   result <- list(summary = summary, fit_file = result_file, plot_file = plot_file,
                  posterior = posterior, logposterior = logposterior,
-                 models = models, A_values = A_values, clade_keys = keys,
+                 models = models, beta_init = fit$config$beta_init,
+                 fixed_beta = fixed_beta, A_values = A_values, clade_keys = keys,
                  exact_clade = exact_clade, learned_clade = learned_clade)
   if (!is.null(plot_file)) plot_exact_compare_VB_master_A(result, plot_file)
   result
@@ -177,7 +193,8 @@ if (sys.nframe() == 0L) {
   fit_file <- if (length(args)) args[1L] else exact_A_find_fit()
   plot_file <- if (length(args) >= 2L) args[2L] else
     file.path(dirname(fit_file), "exact_posterior_comparison.png")
-  result <- run_exact_compare_VB_master_A(fit_file, plot_file)
+  fixed_beta <- if (length(args) >= 3L) as.numeric(args[3L]) else 1
+  result <- run_exact_compare_VB_master_A(fit_file, plot_file, fixed_beta)
   print(result$summary, row.names = FALSE)
   cat("Fit:", normalizePath(result$fit_file, mustWork = TRUE), "\n")
   cat("Plot:", normalizePath(result$plot_file, mustWork = TRUE), "\n")

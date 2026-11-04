@@ -1,5 +1,6 @@
 # Exact six-tip fixed-time posterior comparison and four-panel diagnostics.
-# Rscript Brandon/gibbs_prior/exact_compare_VB_joint_FA.R [plot.png]
+# Uses the same data and A initialization as the saved six-tip A-only fit.
+# Rscript Brandon/gibbs_prior/exact_compare_VB_joint_FA.R [plot.png] [A_result.rds]
 fa_exact_source_file <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 if (is.null(fa_exact_source_file)) {
   fa_exact_arg <- grep("^--file=", commandArgs(), value = TRUE)
@@ -27,8 +28,10 @@ plot_exact_compare_VB_joint_FA <- function(result, plot_file) {
   dir.create(dirname(plot_file), recursive = TRUE, showWarnings = FALSE)
   p <- result$posterior
   models <- result$models
-  labels <- c("Uniform\nprior", "F only\n(uniform labels)",
-              "Initial A\nweights", "Learned\nF + A")
+  labels <- c("Uniform\nprior",
+              sprintf("Starting A\n(beta = %g)", result$a_init_beta),
+              sprintf("Fixed A center\n(beta = %g)", result$fixed_beta),
+              "Learned\nF + A")
   colors <- c("#999999", "#CF6843", "#8063A8", "#1681A1")
   kl <- vapply(models, fa_exact_kl, numeric(1), logp = result$logposterior)
   spread <- c(posterior = fa_exact_spread(p, result$A_values),
@@ -75,17 +78,25 @@ plot_exact_compare_VB_joint_FA <- function(result, plot_file) {
 
 run_exact_compare_VB_joint_FA <- function(
     steps = 25L, seed = 42L,
-    plot_file = file.path(fa_exact_dir, "joint_FA_exact_diagnostics.png")) {
-  previous <- readRDS(file.path(fa_source_dir, "logs", "VB_master_A",
-                                "20261024_184601", "result.rds"))
-  labels <- names(previous$sequences)[1:6]
-  fasta <- ape::read.FASTA(file.path(fa_source_dir, "A matrix analysis", "outputs",
-                                     "20261024_184601", "sequences.fasta"))
-  sequences <- phangorn::as.phyDat(as.matrix(fasta)[labels, , drop = FALSE])
-  subtree <- ape::drop.tip(previous$true_tree,
-                           setdiff(previous$true_tree$tip.label, labels))
-  coal_times <- cumsum(ape::coalescent.intervals(subtree)$interval.length)
-  stopifnot(length(coal_times) == 5L, all(diff(coal_times) > 0), coal_times[1] > 0)
+    plot_file = file.path(fa_exact_dir, "joint_FA_exact_n6_initbeta_0p1.png"),
+    a_fit_file = file.path(fa_exact_dir, "logs", "VB_master_A",
+                           "n6_initbeta_0p1", "result.rds"),
+    a_init_beta = NULL, fixed_beta = 1, f_init_beta = 0.25) {
+  previous <- readRDS(a_fit_file)
+  sequences <- previous$sequences
+  labels <- names(sequences)
+  coal_times <- previous$coal_times
+  if (is.null(a_init_beta)) a_init_beta <- previous$config$beta_init
+  stopifnot(length(labels) == 6L, length(coal_times) == 5L,
+            identical(colnames(previous$A0), labels),
+            identical(dim(previous$A0), c(5L, 6L)),
+            is.finite(previous$config$rate), previous$config$rate > 0,
+            is.finite(a_init_beta), a_init_beta >= 0,
+            is.finite(fixed_beta), fixed_beta >= 0,
+            is.finite(f_init_beta), f_init_beta > 0)
+  A0 <- vb_A_from_tree(phylodyn:::update_time(
+    phangorn::upgma(phangorn::dist.hamming(sequences)), coal_times), labels)
+  stopifnot(identical(unname(A0), unname(previous$A0)))
 
   states <- fa_enumerate(labels)
   loglik <- vapply(states, fa_likelihood, numeric(1), sequences = sequences,
@@ -94,23 +105,37 @@ run_exact_compare_VB_joint_FA <- function(
   posterior <- exp(logposterior)
   fit <- fa_fit(sequences, coal_times, rate = previous$config$rate,
                 steps = steps, samples_per_chain = 100L, chains = 2L,
-                burnin = 300L, thin = 8L, reference_n = 2700L, seed = seed)
+                burnin = 300L, thin = 8L, reference_n = 2700L, seed = seed,
+                init_beta = f_init_beta, init_theta_scale = a_init_beta)
   A_values <- t(vapply(states, as.vector, numeric(length(states[[1L]]))))
   d2 <- vapply(states, function(A) sum((fa_F(A, coal_times) - fit$M)^2), numeric(1))
   F_score <- -exp(fit$g) * d2 - vapply(states, fa_log_multiplicity, numeric(1))
-  theta_initial <- 0.3 * (2 * vb_A_from_tree(
-    phylodyn:::update_time(phangorn::upgma(phangorn::dist.hamming(sequences)),
-                            coal_times), names(sequences)) - 1)
+  theta_initial <- a_init_beta * (2 * A0 - 1)
   theta_initial[1L, ] <- 0
+  theta_fixed <- fixed_beta * (2 * A0 - 1)
+  theta_fixed[1L, ] <- 0
   score <- F_score + as.numeric(A_values %*% as.vector(fit$theta))
   stopifnot(abs(score[1L] - fa_score(states[[1L]], fit$M, fit$g,
                                     fit$theta, coal_times)) < 1e-10)
   models <- list(prior = rep(1 / length(states), length(states)),
-                 F_only = fa_exact_probabilities(F_score),
-                 initial_A = fa_exact_probabilities(
-                   F_score + as.numeric(A_values %*% as.vector(theta_initial))),
+                 starting_A = fa_exact_probabilities(
+                   as.numeric(A_values %*% as.vector(theta_initial))),
+                 fixed_A = fa_exact_probabilities(
+                   as.numeric(A_values %*% as.vector(theta_fixed))),
                  learned = fa_exact_probabilities(score))
+  F_only <- fa_exact_probabilities(F_score)
+  A_only_learned <- fa_exact_probabilities(
+    as.numeric(A_values %*% as.vector(previous$theta)))
   variational <- models$learned
+  chain_loglik <- lapply(fit$chains, function(chain)
+    vapply(chain$samples, fa_likelihood, numeric(1), sequences = sequences,
+           coal_times = coal_times, rate = previous$config$rate))
+  chain_ess <- vapply(chain_loglik, function(x)
+    as.numeric(coda::effectiveSize(x)), numeric(1))
+  finite_ess <- chain_ess[is.finite(chain_ess)]
+  within_chain_loglik_ess_min <- if (length(finite_ess)) min(finite_ess) else NA_real_
+  final_chain_acceptance <- mean(vapply(fit$chains, `[[`, numeric(1), "acceptance"))
+  sample_mean_loglik_bias <- mean(unlist(chain_loglik)) - sum(variational * loglik)
 
   clades <- lapply(states, function(A) vapply(seq.int(2L, nrow(A)),
     function(i) paste(sort(labels[A[i, ] == 1]), collapse = "|"), ""))
@@ -119,16 +144,28 @@ run_exact_compare_VB_joint_FA <- function(
                         integer(length(keys))))
   exact_clade <- as.numeric(crossprod(posterior, incidence))
   variational_clade <- as.numeric(crossprod(variational, incidence))
-  summary <- data.frame(n = 6L, states = length(states),
+  summary <- data.frame(n = 6L, states = length(states), steps = steps,
+                        a_init_beta = a_init_beta, f_init_beta = f_init_beta,
                         total_variation = sum(abs(posterior - variational)) / 2,
                         clade_mae = mean(abs(exact_clade - variational_clade)),
+                        kl_prior = fa_exact_kl(models$prior, logposterior),
+                        kl_starting_A = fa_exact_kl(models$starting_A, logposterior),
+                        kl_fixed_A = fa_exact_kl(models$fixed_A, logposterior),
+                        kl_F_only = fa_exact_kl(F_only, logposterior),
+                        kl_A_only_learned = fa_exact_kl(A_only_learned, logposterior),
                         kl_to_posterior = fa_exact_kl(variational, logposterior),
+                        within_chain_loglik_ess_min = within_chain_loglik_ess_min,
+                        final_chain_acceptance = final_chain_acceptance,
+                        sample_mean_loglik_bias = sample_mean_loglik_bias,
                         exact_logZ = fa_logsumexp(score),
                         ais_logZ = fit$ais$logZ,
                         ais_importance_ess = fit$ais$importance_ess)
-  result <- list(summary = summary, fit = fit, posterior = posterior,
+  result <- list(summary = summary, fit = fit, a_fit_file = a_fit_file,
+                 a_init_beta = a_init_beta, fixed_beta = fixed_beta,
+                 posterior = posterior,
                  logposterior = logposterior,
-                 models = models, A_values = A_values,
+                 models = models, F_only = F_only, A_only_learned = A_only_learned,
+                 A_values = A_values,
                  exact_clade = exact_clade, learned_clade = variational_clade,
                  clade_keys = keys, plot_file = plot_file)
   if (!is.null(plot_file)) plot_exact_compare_VB_joint_FA(result, plot_file)
@@ -139,7 +176,10 @@ if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   result <- run_exact_compare_VB_joint_FA(
     plot_file = if (length(args)) args[1L] else
-      file.path(fa_exact_dir, "joint_FA_exact_diagnostics.png"))
+      file.path(fa_exact_dir, "joint_FA_exact_n6_initbeta_0p1.png"),
+    a_fit_file = if (length(args) >= 2L) args[2L] else
+      file.path(fa_exact_dir, "logs", "VB_master_A",
+                "n6_initbeta_0p1", "result.rds"))
   print(result$summary, row.names = FALSE)
   cat("Plot:", normalizePath(result$plot_file, mustWork = TRUE), "\n")
 }

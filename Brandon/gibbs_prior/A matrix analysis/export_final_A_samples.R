@@ -5,9 +5,9 @@
 # An optional second argument selects the output directory.
 
 # Edit this when running the whole file with RStudio's Run button.
-# Example: experiment_id <- "20261025_221200"
+# Example: experiment_id <- "n6_initbeta_0p01"
 # A command-line experiment argument takes precedence over this setting.
-experiment_id <- "20261024_184601"
+experiment_id <- "n10_initbeta_0p01"
 
 a_export_source_file <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 a_export_console_run <- FALSE
