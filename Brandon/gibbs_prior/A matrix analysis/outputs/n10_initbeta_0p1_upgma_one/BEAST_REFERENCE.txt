@@ -1,0 +1,7 @@
+BEAST reference reused from n10_initbeta_0p5_original_two.
+Source: ../n10_initbeta_0p5_original_two/
+Files copied: beast_matched_A-tree.trees, beast_matched_A.log,
+beast_matched_A.xml, beast_matched_A.xml.state.
+The saved sequence alignment, fixed coalescent times, substitution rate,
+and UPGMA starting tree are identical for these ten-tip VI fits.
+No new BEAST run was performed for n10_initbeta_0p1_upgma_one.

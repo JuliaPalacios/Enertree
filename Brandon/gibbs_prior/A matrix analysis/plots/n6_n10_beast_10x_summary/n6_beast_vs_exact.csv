@@ -1,0 +1,2 @@
+"n_tips","n_exact_histories","n_beast_trees","n_beast_histories","total_variation_beast_to_exact","kl_beast_to_exact","exact_mass_on_beast_observed_histories","additional_beast_burnin_trees"
+6,2700,10001,10,0.00613756986903354,0.000941161143802063,0.999793143425409,0

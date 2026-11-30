@@ -80,7 +80,7 @@ run_exact_compare_VB_joint_FA <- function(
     steps = 25L, seed = 42L,
     plot_file = file.path(fa_exact_dir, "joint_FA_exact_n6_initbeta_0p1.png"),
     a_fit_file = file.path(fa_exact_dir, "logs", "VB_master_A",
-                           "n6_initbeta_0p1", "result.rds"),
+                           "n6_initbeta_0p1_original_two", "result.rds"),
     a_init_beta = NULL, fixed_beta = 1, f_init_beta = 0.25) {
   previous <- readRDS(a_fit_file)
   sequences <- previous$sequences
@@ -179,7 +179,7 @@ if (sys.nframe() == 0L) {
       file.path(fa_exact_dir, "joint_FA_exact_n6_initbeta_0p1.png"),
     a_fit_file = if (length(args) >= 2L) args[2L] else
       file.path(fa_exact_dir, "logs", "VB_master_A",
-                "n6_initbeta_0p1", "result.rds"))
+                "n6_initbeta_0p1_original_two", "result.rds"))
   print(result$summary, row.names = FALSE)
   cat("Plot:", normalizePath(result$plot_file, mustWork = TRUE), "\n")
 }

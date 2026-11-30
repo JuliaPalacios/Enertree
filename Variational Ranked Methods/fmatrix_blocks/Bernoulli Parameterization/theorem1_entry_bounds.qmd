@@ -1,0 +1,192 @@
+---
+resources:
+  - f-matrix-binary-builder.html
+---
+
+# Theorem 1: Bounds for an F-matrix entry
+
+Let us use the 1-based indices from Theorem 1 of Samyak and Palacios, *Statistical summaries of unlabelled evolutionary trees and ranked hierarchical clustering trees*. A ranked tree shape with $n$ leaves corresponds to a lower-triangular $(n-1)\times(n-1)$ matrix of nonnegative integers satisfying the following rules.
+
+## Fixed entries
+
+The diagonal and subdiagonal are fixed:
+
+$$
+F_{i,i}=i+1,\qquad F_{i,i-1}=i-1.
+$$
+
+## First column
+
+For an entry in the first column that is not fixed ($i\geq 3$), Theorem 1 gives
+
+$$
+\max\{0,F_{i-1,1}-1\}\leq F_{i,1}\leq F_{i-1,1}.
+$$
+
+## Other entries
+
+For an entry that still needs to be filled with $2\leq j\leq i-2$, all three of these inequalities must hold:
+
+**Row rule:**
+
+$$
+F_{i,j}\geq F_{i,j-1}.
+$$
+
+**Column rule:**
+
+$$
+F_{i-1,j}-1\leq F_{i,j}\leq F_{i-1,j}.
+$$
+
+**Corner rule:**
+
+$$
+F_{i,j-1}+F_{i-1,j}-F_{i-1,j-1}-1
+\leq F_{i,j}
+\leq F_{i,j-1}+F_{i-1,j}-F_{i-1,j-1}.
+$$
+
+Give the four entries shorter names:
+
+$$
+\begin{array}{cc}
+c=F_{i-1,j-1}&b=F_{i-1,j}\\
+a=F_{i,j-1}&x=F_{i,j}.
+\end{array}
+$$
+
+We are solving for $x$; $a$, $b$, and $c$ have already been filled. When $j=1$, both $a$ and $c$ lie just to the left of the matrix. Use a virtual boundary column $F_{r,0}=0$ for every row $r$, so
+
+$$
+a=F_{i,0}=0,\qquad c=F_{i-1,0}=0,\qquad \boxed{a=c=0}.
+$$
+
+This boundary column is only a calculation convention; it is not an extra F-matrix column.
+
+Substituting these names gives
+
+$$
+\begin{aligned}
+x&\geq a,\\
+b-1&\leq x\leq b,\\
+a+b-c-1&\leq x\leq a+b-c.
+\end{aligned}
+$$
+
+For $x$ to satisfy every inequality, it must be at least the **largest** of the three lower limits and at most the **smallest** of the two upper limits. Hence
+
+$$
+\boxed{L=\max\{a,\ b-1,\ a+b-c-1\}},\qquad
+\boxed{U=\min\{b,\ a+b-c\}}.
+$$
+
+For example, if $a=0$, $b=2$, and $c=1$, the three rules say $x\geq 0$, $1\leq x\leq 2$, and $0\leq x\leq 1$. Their intersection is just $x=1$: the entry is forced.
+
+The first-column rule also fits this formula: with $a=c=0$, it gives $L=\max\{0,b-1\}$ and $U=b$, exactly as Theorem 1 states.
+
+## Checking the two candidates from the corner rule
+
+Write $u=a+b-c$. The corner rule gives $u-1\leq x\leq u$. Because $x$ is an integer, its only candidates are $u-1$ and $u$. Each candidate must also satisfy the row rule $x\geq a$ and the column rule $b-1\leq x\leq b$.
+
+Earlier valid entries give $b\geq c$ from the row above and $c-1\leq a\leq c$ from the column to the left.
+
+### Check $u$
+
+Substituting $x=u$ into the row and column rules gives three checks:
+
+$$
+\begin{aligned}
+u\geq a
+&\iff a+b-c\geq a
+\iff b\geq c,\\
+u\leq b
+&\iff a+b-c\leq b
+\iff a\leq c,\\
+u\geq b-1
+&\iff a+b-c\geq b-1
+\iff a\geq c-1.
+\end{aligned}
+$$
+
+All three are already true, so $u$ is always allowed. The two checks involving $b$ are necessary because the corner rule alone does not establish the column rule.
+
+### Check $u-1$
+
+The upper column bound $u-1\leq b$ holds automatically because $u\leq b$. The other two checks are
+
+$$
+\begin{aligned}
+u-1\geq a
+&\iff a+b-c-1\geq a
+\iff b-c\geq 1
+\iff b>c,\\
+u-1\geq b-1
+&\iff a+b-c-1\geq b-1
+\iff a\geq c.
+\end{aligned}
+$$
+
+We already know $a\leq c$, so the second check holds only when $a=c$. Thus $u-1$ is allowed precisely when $a=c$ **and** $b>c$.
+
+### Final rule
+
+$$
+F_{i,j}=
+\begin{cases}
+u-1\ \text{or}\ u, & \text{if }a=c\text{ and }b>c,\\
+u, & \text{otherwise},
+\end{cases}
+\qquad u=a+b-c.
+$$
+
+## How many entries need to be filled?
+
+The F matrix has $n-1$ rows. In row $i$, the diagonal entry $F_{i,i}$ and (when $i\geq 2$) the subdiagonal entry $F_{i,i-1}$ are fixed. The entries still to be filled are $F_{i,1},\ldots,F_{i,i-2}$, giving $i-2$ positions in each row $i=3,\ldots,n-1$. Therefore the total number of positions is
+
+$$
+\begin{aligned}
+K_n
+&=\sum_{i=3}^{n-1}(i-2)\\
+&=1+2+\cdots+(n-3)\\
+&=\boxed{\frac{(n-3)(n-2)}{2}}.
+\end{aligned}
+$$
+
+For example, $n=7$ gives $K_7=10$ positions. This is the length of a binary string with one bit assigned to every position. Some positions are *forced* because $L=U$, so their assigned bits have no effect on the matrix. Thus $K_n$ counts positions to fill, not necessarily independent choices.
+
+## Unique encoding of a completed matrix
+
+Fill the positions in row order: $i=3,\ldots,n-1$, and within each row $j=1,\ldots,i-2$. At each position, compute $L$ and $U$ from the entries already filled. For a valid completed F matrix, record
+
+$$
+e_{i,j}=
+\begin{cases}
+\frac12, & L=U,\\
+0, & L<U\ \text{and}\ F_{i,j}=L,\\
+1, & L<U\ \text{and}\ F_{i,j}=U.
+\end{cases}
+$$
+
+The symbol $1/2$ marks a forced entry; it does not mean a random choice. Reading the symbols in fill order gives a unique encoding of that F matrix. Binary strings that differ only at forced positions produce the same matrix and the same unique encoding.
+
+## Probability and likelihood
+
+Let $p_k$ be the probability of choosing the upper value $U$ at position $k$ when there is a choice; the lower value $L$ then has probability $1-p_k$. For a completed F matrix with unique encoding $e_1,\ldots,e_{K_n}$, its probability is
+
+$$
+P(F\mid p_1,\ldots,p_{K_n})
+=\prod_{k:e_k=0}(1-p_k)\prod_{k:e_k=1}p_k.
+$$
+
+Positions encoded as $1/2$ do not appear in either product. At such a tied position, both binary bits produce the same entry, and their probabilities sum to $(1-p_k)+p_k=1$. For example, the encoding $(0,1/2,1)$ with $p=(0.2,0.7,0.8)$ has probability $(1-0.2)(0.8)=0.64$; $p_2$ is ignored.
+
+With $p$ fixed, this is the **probability** of the completed ranked tree represented by $F$. With $F$ observed and $p$ treated as parameters, the same expression is its **likelihood**, $\mathcal{L}(p;F)$.
+
+## Interactive construction
+
+Enter a binary string of length $K_n$ and step through the entries, or jump to the final matrix. The final view shows its unique encoding with commas between symbols.
+
+<iframe src="f-matrix-binary-builder.html" title="Interactive F-matrix builder" style="width: 100%; height: 900px; border: 0;"></iframe>
+
+[Open the interactive builder in its own window](f-matrix-binary-builder.html){target="_blank" rel="noopener"}

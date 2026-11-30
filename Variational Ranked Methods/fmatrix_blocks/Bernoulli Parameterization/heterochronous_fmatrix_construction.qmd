@@ -1,0 +1,229 @@
+---
+resources:
+  - heterochronous-f-matrix-builder.html
+---
+
+# Iterative construction of fully heterochronous F-matrices
+
+## Matrix size and indexing
+
+Let $n$ be the number of leaves. In a fully heterochronous ranked tree shape, each sampling event has its own rank among the branching events. A rooted binary tree with $n$ leaves has $n-1$ internal nodes, so there are $2n-1$ ranked nodes altogether. The final leaf event has no subsequent interval to represent in the F-matrix. Thus the F-matrix is a lower-triangular matrix of nonnegative integers with one fewer row and column than ranked nodes:
+
+$$
+m=2n-2
+$$
+
+rows and columns. Here $n$ always counts leaves, while $m$ always counts matrix rows and columns. For example, $n=3$ gives $m=4$ and a $4\times4$ matrix. We use indices $1\leq j\leq i\leq m$, matching our isochronous document; the paper uses indices starting at zero.
+
+The isochronous F-matrix has size $(n-1)\times(n-1)$ and a fixed diagonal. Here, the extra ranked sampling events make the matrix larger, and the diagonal must be constructed. We will first choose a valid diagonal sequence. With that diagonal fixed, we will fill the remaining entries row by row, from left to right.
+
+## Constructing the diagonal
+
+Write $d_i=F_{i,i}$ for the diagonal entry in row $i$. It counts the lineages present in the corresponding interval. Begin with $d_1=2$. For each $i=2,\ldots,m$, choose one of the two steps
+
+$$
+d_i=d_{i-1}-1\qquad\text{or}\qquad d_i=d_{i-1}+1,
+$$
+
+subject to
+
+$$
+1\leq d_i\leq m-i+1=2n-i-1.
+$$
+
+An increase by one represents a branching event; a decrease by one represents a sampling event. The lower bound keeps at least one lineage present. The upper bound ensures that the diagonal can still reach $1$: after row $i$, only $m-i$ steps remain, and each can decrease the count by at most one. At the last row, $i=m$, the bound forces $d_m=1$.
+
+For example, when $n=3$ and $m=4$, one valid diagonal is $(2,3,2,1)$.
+
+Let $A_i$ be the admissible values for $d_i$ after applying the bounds. The steps for this example are:
+
+| Step | Candidate values intersected with the bound | Admissible values |
+|:---|:---|:---|
+| $i=2$ | $\{1,3\}\cap\{1,2,3\}$ | $A_2=\{1,3\}$ |
+| $i=3$ | $\{2,4\}\cap\{1,2\}$ | $A_3=\{2\}$ |
+| $i=4$ | $\{1,3\}\cap\{1\}$ | $A_4=\{1\}$ |
+
+At $i=2$, both values are allowed; choosing $3$ gives the displayed diagonal. The steps at $i=3$ and $i=4$ are forced.
+
+## Determining the subdiagonal
+
+Once the diagonal $d_1,\ldots,d_m$ is chosen, every subdiagonal entry is fixed:
+
+$$
+F_{i,i-1}=d_{i-1}-1,\qquad i=2,\ldots,m.
+$$
+
+It depends on the **previous** diagonal entry, not $d_i$. For the example $d=(2,3,2,1)$, the subdiagonal is $(1,2,1)$. These entries require no binary choices. Each also sets a ceiling for entries to its left in the same row, which will matter when we introduce the extra rule.
+
+## Candidate bounds for the remaining entries
+
+For an entry $x=F_{i,j}$ with $1\leq j\leq i-2$, let
+
+$$
+a=F_{i,j-1},\qquad b=F_{i-1,j},\qquad c=F_{i-1,j-1}.
+$$
+
+In the first column, use the virtual boundary $a=c=0$. The row, column, and corner rules give
+
+$$
+x\geq a,\qquad b-1\leq x\leq b,\qquad
+a+b-c-1\leq x\leq a+b-c.
+$$
+
+Combining these inequalities gives
+
+$$
+L=\max\{a,\ b-1,\ a+b-c-1\},\qquad
+U=\min\{b,\ a+b-c\}.
+$$
+
+This calculation of $L$ and $U$ is exactly the same as in the isochronous construction. Here they are **candidate bounds**: even when $L<U$, the previous diagonal can force one of the values. The next section will explain that extra rule.
+
+## The extra forced-entry rule
+
+Write $d_{i-1}=F_{i-1,i-1}$ for the previous row's diagonal entry. The current row's subdiagonal is $F_{i,i-1}=d_{i-1}-1$. Since entries increase from left to right, an entry $x=F_{i,j}$ to its left must satisfy $x\leq d_{i-1}-1$.
+
+If the entry directly above $x$ has value $b=d_{i-1}$, the column rule also gives $x\geq b-1=d_{i-1}-1$. The two inequalities force $x=d_{i-1}-1$. The entry-by-entry rule is therefore
+
+$$
+F_{i,j}=
+\begin{cases}
+d_{i-1}-1, & b=d_{i-1},\\
+L\ \text{or}\ U, & b<d_{i-1}.
+\end{cases}
+$$
+
+In the second case, $L=U$ still makes the entry deterministic.
+
+### Equality of values, not positions
+
+The condition $b=d_{i-1}$ compares two **numbers** in the previous row. It does not ask whether $b$ occupies the subdiagonal position. The entry $b=F_{i-1,j}$ may lie anywhere above an entry currently being filled. A subdiagonal entry triggers the rule only when its value happens to equal that row's diagonal; an entry farther left can trigger it for the same reason.
+
+### Why the extra rule is needed
+
+Consider $n=3$, with diagonal $(2,3,2,1)$ and corresponding subdiagonal $(1,2,1)$. Suppose we have reached $x=F_{4,2}$:
+
+$$
+F=
+\begin{pmatrix}
+2&0&0&0\\
+1&3&0&0\\
+0&2&2&0\\
+0&x&1&1
+\end{pmatrix}.
+$$
+
+Here $a=F_{4,1}=0$, $b=F_{3,2}=2$, and $c=F_{3,1}=0$. The usual local bounds give
+
+$$
+L=\max\{0,1,1\}=1,\qquad U=\min\{2,2\}=2.
+$$
+
+Choosing $x=2$ from these bounds would make the last row $(0,2,1,1)$, which decreases from $2$ to its fixed subdiagonal value $1$. It is therefore invalid. The extra rule catches this before the choice: $b=2=d_3$, so $x=d_3-1=1$. The valid last row is $(0,1,1,1)$.
+
+## Number of potential choice positions
+
+The first diagonal entry $d_1=2$ is fixed. The remaining $m-1$ diagonal entries each have a potential upward or downward step, so the diagonal has
+
+$$
+K_{\mathrm{diag}}=m-1=2n-3
+$$
+
+positions at which a choice might be made. Some steps are forced by the positivity and upper-bound conditions.
+
+The subdiagonal entries are determined by the diagonal and require no choices. In row $i$, the other entries to fill are $F_{i,1},\ldots,F_{i,i-2}$, giving $i-2$ positions. Across rows $i=3,\ldots,m$, their number is
+
+$$
+K_{\mathrm{rest}}
+=\sum_{i=3}^{m}(i-2)
+=\frac{(m-1)(m-2)}{2}
+=(2n-3)(n-2).
+$$
+
+Thus the total number of potential choice positions is
+
+$$
+K_{\mathrm{diag}}+K_{\mathrm{rest}}
+=\frac{m(m-1)}{2}.
+$$
+
+This counts positions, not independent binary choices. A diagonal step can be forced, and an entry to the left of the subdiagonal can be forced either by $L=U$ or by the extra rule $b=d_{i-1}$.
+
+## A unique encoding with two strings
+
+We encode a completed F-matrix with a **diagonal string** $D$ and a **remaining-entry string** $R$. Both have one symbol per potential choice position. The symbol $1/2$ means that the position is forced, so no binary choice is needed.
+
+### Diagonal string
+
+The string $D=(D_1,\ldots,D_{m-1})$ records the steps $d_1\to d_2,\ldots,d_{m-1}\to d_m$. At step $i$, where $2\leq i\leq m$, the admissible diagonal values are
+
+$$
+A_i=\{d_{i-1}-1,\ d_{i-1}+1\}\cap\{1,\ldots,m-i+1\}.
+$$
+
+Record
+
+$$
+D_{i-1}=
+\begin{cases}
+\frac12, & |A_i|=1,\\
+0, & |A_i|=2\ \text{and}\ d_i=d_{i-1}-1,\\
+1, & |A_i|=2\ \text{and}\ d_i=d_{i-1}+1.
+\end{cases}
+$$
+
+Thus $0$ means a chosen downward step and $1$ a chosen upward step. If only one step is admissible, $1/2$ records that it was forced; the step can be recovered from the preceding diagonal value and the bound for row $i$.
+
+### Remaining-entry string
+
+The string $R$ records $F_{i,j}$ for $i=3,\ldots,m$ and $j=1,\ldots,i-2$, in row order and then left-to-right order within each row. Compute $L$, $U$, and $b$ as above. For each position, record
+
+$$
+R_{i,j}=
+\begin{cases}
+\frac12, & b=d_{i-1}\ \text{or}\ L=U,\\
+0, & b<d_{i-1},\ L<U,\ \text{and}\ F_{i,j}=L,\\
+1, & b<d_{i-1},\ L<U,\ \text{and}\ F_{i,j}=U.
+\end{cases}
+$$
+
+Here $1/2$ covers both kinds of forced entry: a tie $L=U$ and the extra heterochronous rule $b=d_{i-1}$. To reconstruct the matrix, decode $D$ first, set the subdiagonal from the diagonal, and then decode $R$ in fill order. This gives one canonical pair of strings for each valid F-matrix.
+
+For the valid $4\times4$ matrix in the preceding example, the strings are
+
+$$
+D=\left(1,\frac12,\frac12\right),\qquad
+R=\left(0,\frac12,\frac12\right).
+$$
+
+## Probability of a matrix and likelihood of the parameters
+
+Assign a probability $p_k$ of choosing the upward diagonal step at position $k$, whenever both diagonal steps are admissible. The downward step then has probability $1-p_k$. At a remaining-entry position $(i,j)$ where both $L$ and $U$ are allowed, assign probability $q_{i,j}$ to choosing $U$ and probability $1-q_{i,j}$ to choosing $L$. These probabilities may be specified separately for each position.
+
+For a completed F-matrix with unique encoding $(D,R)$, its probability is
+
+$$
+P(F\mid\mathbf p,\mathbf q)
+=\prod_{k:D_k=0}(1-p_k)
+\prod_{k:D_k=1}p_k
+\prod_{(i,j):R_{i,j}=0}(1-q_{i,j})
+\prod_{(i,j):R_{i,j}=1}q_{i,j}.
+$$
+
+Only positions marked $0$ or $1$ appear in these products. A position marked $1/2$ is forced and contributes a factor of $1$, whether it is a forced diagonal step, a tie $L=U$, or an entry forced by $b=d_{i-1}$. Thus forced positions are not counted as Bernoulli outcomes.
+
+For the example above, $D=(1,1/2,1/2)$ and $R=(0,1/2,1/2)$, so
+
+$$
+P(F\mid\mathbf p,\mathbf q)=p_1(1-q_{3,1}).
+$$
+
+With $p_1=0.4$ and $q_{3,1}=0.3$, this probability is $0.4(0.7)=0.28$. When the F-matrix is observed and the probabilities are the quantities to estimate, the same expression is the **likelihood** $\mathcal L(\mathbf p,\mathbf q;F)$.
+
+## Interactive construction
+
+Choose the number of leaves and enter separate binary strings for the diagonal and the remaining entries. Step through the diagonal first, then the entries to the left of the subdiagonal, or jump straight to the completed matrix. The final view shows the unique encoding with forced positions replaced by $1/2$.
+
+<iframe src="heterochronous-f-matrix-builder.html" title="Interactive heterochronous F-matrix builder" style="width: 100%; height: 1050px; border: 0;"></iframe>
+
+[Open the interactive builder in its own window](heterochronous-f-matrix-builder.html){target="_blank" rel="noopener"}

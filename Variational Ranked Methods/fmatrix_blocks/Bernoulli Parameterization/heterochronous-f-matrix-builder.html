@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heterochronous F-matrix builder</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#fff, #171b20);
+      --fg: light-dark(#202833, #ecf0f4);
+      --muted: light-dark(#536172, #a8b3bf);
+      --line: light-dark(#d6dfe7, #45515d);
+      --panel: light-dark(#f5f8fa, #242c35);
+      --lower: light-dark(#1769aa, #7abfff);
+      --upper: light-dark(#ab5b16, #ffb36f);
+      --a: light-dark(#7447a8, #c9a3ef);
+      --b: light-dark(#b14863, #f2a2b5);
+      --c: light-dark(#247c78, #79d0c9);
+      --x: light-dark(#257342, #91dfaa);
+      --error: light-dark(#b22d31, #ff9296);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; color: var(--fg); background: var(--bg); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 1.4rem; }
+    h2 { margin: 0 0 10px; font-size: 1.08rem; }
+    p { margin: 0 0 10px; }
+    .muted { color: var(--muted); }
+    .controls { display: grid; grid-template-columns: minmax(100px, 130px) minmax(160px, 1fr) minmax(160px, 1fr) auto; gap: 12px; align-items: end; }
+    label { display: block; font-weight: 600; }
+    label small { display: block; font-size: .83rem; color: var(--muted); font-weight: 400; }
+    input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--lower); outline-offset: 2px; }
+    button { padding: 9px 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--lower); }
+    button:disabled { opacity: .48; cursor: default; }
+    .primary { color: var(--bg); background: var(--lower); border-color: var(--lower); }
+    .hint { margin: 8px 0 0; font-size: .87rem; color: var(--muted); }
+    .error { margin-top: 8px; color: var(--error); font-weight: 600; }
+    .toolbar { display: flex; gap: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin: 20px 0 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .progress { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .workspace { display: grid; grid-template-columns: minmax(230px, 315px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .workspace.final { display: block; }
+    .card { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    .card p:last-child { margin-bottom: 0; }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .badge { padding: 3px 7px; border-radius: 4px; background: var(--bg); font-variant-numeric: tabular-nums; }
+    .badge.a { color: var(--a); }
+    .badge.b { color: var(--b); }
+    .badge.c { color: var(--c); }
+    .bounds { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; margin: 12px 0; }
+    .bounds strong.lower { color: var(--lower); }
+    .bounds strong.upper { color: var(--upper); }
+    .decision { margin-top: 12px; font-weight: 600; }
+    .decision.lower { color: var(--lower); }
+    .decision.upper { color: var(--upper); }
+    .decision.forced { color: var(--muted); }
+    .matrix-area { min-width: 0; }
+    .matrix-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+    table { border-collapse: separate; border-spacing: 4px; }
+    th { min-width: 40px; text-align: center; font-size: .82rem; color: var(--muted); }
+    td { padding: 0; }
+    .cell { width: 42px; height: 43px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 5px; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .cell.pending { color: var(--muted); border-style: dashed; font-weight: 400; }
+    .cell.lower { background: color-mix(in srgb, var(--lower) 17%, var(--bg)); color: var(--lower); }
+    .cell.upper { background: color-mix(in srgb, var(--upper) 17%, var(--bg)); color: var(--upper); }
+    .cell.forced { background: var(--panel); }
+    .cell.role-a { box-shadow: inset 0 0 0 2px var(--a); }
+    .cell.role-b { box-shadow: inset 0 0 0 2px var(--b); }
+    .cell.role-c { box-shadow: inset 0 0 0 2px var(--c); }
+    .cell.role-prev { box-shadow: inset 0 0 0 2px var(--b); }
+    .cell.role-sub { box-shadow: inset 0 0 0 2px var(--c); }
+    .cell.role-x { box-shadow: inset 0 0 0 2px var(--x); }
+    .legend { display: flex; gap: 6px 15px; flex-wrap: wrap; margin-top: 8px; font-size: .86rem; color: var(--muted); }
+    .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--dot); }
+    .legend .lo { --dot: var(--lower); }
+    .legend .up { --dot: var(--upper); }
+    .legend .fo { --dot: var(--muted); }
+    .final-codes { margin: 0 0 15px; }
+    .code-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+    .code-line strong { min-width: 22px; }
+    code { font: 1rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
+    .final-note { margin-top: 10px; color: var(--muted); font-size: .88rem; }
+    @media (max-width: 760px) {
+      .controls { grid-template-columns: minmax(100px, 1fr) minmax(160px, 2fr); }
+      .workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Heterochronous F-matrix builder</h1>
+  <div class="controls">
+    <label for="n">Leaves n
+      <input id="n" type="number" min="2" max="10" step="1" value="3">
+    </label>
+    <label for="d-bits">Diagonal string <small id="d-count"></small>
+      <input id="d-bits" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="100">
+    </label>
+    <label for="r-bits">Remaining-entry string <small id="r-count"></small>
+      <input id="r-bits" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="000">
+    </label>
+    <button id="generate" class="primary" type="button">Generate</button>
+  </div>
+  <div class="hint">Enter one 0 or 1 for every potential position. Bits at forced positions are ignored; the final view replaces them with 1/2.</div>
+  <div id="error" class="error" role="alert" hidden></div>
+  <div class="toolbar">
+    <div id="progress" class="progress" aria-live="polite"></div>
+    <div class="actions">
+      <button id="first" type="button">First</button>
+      <button id="previous" type="button">Previous</button>
+      <button id="next" type="button">Next entry</button>
+      <button id="finish" type="button">Final matrix</button>
+    </div>
+  </div>
+  <div id="workspace" class="workspace">
+    <section id="details" class="card" aria-label="Current construction step" aria-live="polite"></section>
+    <section class="matrix-area" aria-label="F-matrix">
+      <div id="matrix" class="matrix-scroll"></div>
+      <div id="legend" class="legend">
+        <span class="lo">Lower or down</span>
+        <span class="up">Upper or up</span>
+        <span class="fo">Forced</span>
+      </div>
+    </section>
+  </div>
+  <section id="final-codes" class="card final-codes" aria-label="Unique encoding" hidden></section>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const nInput = $('n'), dInput = $('d-bits'), rInput = $('r-bits');
+    const error = $('error'), details = $('details'), matrix = $('matrix');
+    const workspace = $('workspace'), finalCodes = $('final-codes');
+    const first = $('first'), previous = $('previous'), next = $('next'), finish = $('finish');
+    let model = { n: 3, dBits: '100', rBits: '000', step: 0, final: false };
+    let built;
+
+    function counts(n) {
+      const m = 2 * n - 2;
+      return { m, diagonal: m - 1, rest: (m - 1) * (m - 2) / 2 };
+    }
+    function cleanBits(value) { return value.replace(/[\s,]/g, ''); }
+    function setError(message) { error.textContent = message; error.hidden = !message; }
+    function updateCounts() {
+      const n = Number(nInput.value);
+      const c = Number.isInteger(n) && n >= 2 && n <= 10 ? counts(n) : null;
+      $('d-count').textContent = (dInput.value.match(/[01]/g) || []).length + ' / ' + (c ? c.diagonal : '?') + ' bits typed';
+      $('r-count').textContent = (rInput.value.match(/[01]/g) || []).length + ' / ' + (c ? c.rest : '?') + ' bits typed';
+    }
+    function validate(n, dBits, rBits) {
+      if (!Number.isInteger(n) || n < 2 || n > 10) return 'Choose a whole number of leaves from 2 to 10.';
+      if (!/^[01]*$/.test(dBits) || !/^[01]*$/.test(rBits)) return 'Use only 0 and 1, with optional spaces or commas.';
+      const c = counts(n);
+      if (dBits.length !== c.diagonal) return 'The diagonal string needs exactly ' + c.diagonal + ' bits for n = ' + n + '.';
+      if (rBits.length !== c.rest) return 'The remaining-entry string needs exactly ' + c.rest + ' bits for n = ' + n + '.';
+      return '';
+    }
+    function build(n, dBits, rBits) {
+      const { m } = counts(n);
+      const F = Array.from({ length: m + 1 }, () => Array(m + 1).fill(null));
+      const events = [], D = [], R = [];
+      F[1][1] = 2;
+      for (let i = 2; i <= m; i++) {
+        const prev = F[i - 1][i - 1];
+        const allowed = [prev - 1, prev + 1].filter(v => v >= 1 && v <= m - i + 1);
+        if (!allowed.length) throw Error('No admissible diagonal value at row ' + i + '.');
+        const bit = Number(dBits[i - 2]);
+        const forced = allowed.length === 1;
+        const chosen = forced ? allowed[0] : allowed[bit];
+        F[i][i] = chosen;
+        F[i][i - 1] = prev - 1;
+        D.push(forced ? '1/2' : String(bit));
+        events.push({ kind: 'diagonal', row: i, col: i, prev, allowed, bit, forced, chosen, sub: prev - 1, bitIndex: i - 1 });
+      }
+      let k = 0;
+      for (let i = 3; i <= m; i++) {
+        for (let j = 1; j <= i - 2; j++) {
+          const a = j === 1 ? 0 : F[i][j - 1];
+          const b = F[i - 1][j];
+          const c = j === 1 ? 0 : F[i - 1][j - 1];
+          const L = Math.max(a, b - 1, a + b - c - 1);
+          const U = Math.min(b, a + b - c);
+          if (L > U || U - L > 1) throw Error('Invalid bounds at F(' + i + ',' + j + ').');
+          const prevDiagonal = F[i - 1][i - 1];
+          const extraRule = b === prevDiagonal;
+          const forced = extraRule || L === U;
+          const bit = Number(rBits[k]);
+          const chosen = extraRule ? prevDiagonal - 1 : L === U ? L : bit === 1 ? U : L;
+          if (chosen < L || chosen > U) throw Error('Forced value violates bounds at F(' + i + ',' + j + ').');
+          F[i][j] = chosen;
+          R.push(forced ? '1/2' : String(bit));
+          events.push({ kind: 'remaining', row: i, col: j, a, b, c, L, U, bit, forced, extraRule, chosen, prevDiagonal, bitIndex: k + 1 });
+          k++;
+        }
+      }
+      return { F, events, D, R, m };
+    }
+    function describe(event, placed) {
+      const verb = placed ? 'Added' : 'Next';
+      if (event.kind === 'diagonal') {
+        const down = event.prev - 1, up = event.prev + 1;
+        const choice = event.forced
+          ? 'Bit ' + event.bitIndex + ' = ' + event.bit + ' is ignored: only ' + event.chosen + ' is admissible.'
+          : 'Bit ' + event.bitIndex + ' = ' + event.bit + ' chooses ' + (event.bit ? 'up' : 'down') + '.';
+        return '<h2>' + verb + ' diagonal F(' + event.row + ',' + event.row + ')</h2>' +
+          '<p>Previous diagonal: <strong>' + event.prev + '</strong>. The row bound is 1 to ' + (built.m - event.row + 1) + '.</p>' +
+          '<div class="bounds"><strong class="lower">Down</strong><span>' + down + (event.allowed.includes(down) ? ' · allowed' : ' · outside bound') + '</span>' +
+          '<strong class="upper">Up</strong><span>' + up + (event.allowed.includes(up) ? ' · allowed' : ' · outside bound') + '</span></div>' +
+          '<div class="decision ' + (event.forced ? 'forced' : event.bit ? 'upper' : 'lower') + '">d' + event.row + ' = ' + event.chosen + '</div>' +
+          '<p class="muted">' + choice + ' The subdiagonal F(' + event.row + ',' + (event.row - 1) + ') = ' + event.sub + ' is added automatically.</p>';
+      }
+      const why = event.extraRule
+        ? 'The value above equals the previous diagonal: b = d' + (event.row - 1) + ' = ' + event.prevDiagonal + '. The extra rule forces x = d' + (event.row - 1) + ' − 1 = ' + event.chosen + '. Bit ' + event.bitIndex + ' is ignored.'
+        : event.forced
+          ? 'L = U, so bit ' + event.bitIndex + ' is ignored.'
+          : 'Bit ' + event.bitIndex + ' = ' + event.bit + ' chooses ' + (event.bit ? 'U' : 'L') + '.';
+      return '<h2>' + verb + ' remaining F(' + event.row + ',' + event.col + ')</h2>' +
+        '<div class="badge-row"><span class="badge a">a = ' + event.a + (event.col === 1 ? ' (boundary)' : '') + '</span>' +
+        '<span class="badge b">b = ' + event.b + '</span>' +
+        '<span class="badge c">c = ' + event.c + (event.col === 1 ? ' (boundary)' : '') + '</span></div>' +
+        '<div class="bounds"><strong class="lower">L = ' + event.L + '</strong><span>max(' + event.a + ', ' + (event.b - 1) + ', ' + (event.a + event.b - event.c - 1) + ')</span>' +
+        '<strong class="upper">U = ' + event.U + '</strong><span>min(' + event.b + ', ' + (event.a + event.b - event.c) + ')</span></div>' +
+        '<div class="decision ' + (event.forced ? 'forced' : event.bit ? 'upper' : 'lower') + '">x = ' + event.chosen + '</div>' +
+        '<p class="muted">' + why + '</p>';
+    }
+    function role(event, row, col) {
+      if (!event) return '';
+      if (row === event.row && col === event.col) return 'x';
+      if (event.kind === 'diagonal') {
+        if (row === event.row - 1 && col === event.row - 1) return 'prev';
+        if (row === event.row && col === event.row - 1) return 'sub';
+      } else {
+        if (row === event.row && col === event.col - 1) return 'a';
+        if (row === event.row - 1 && col === event.col) return 'b';
+        if (row === event.row - 1 && col === event.col - 1) return 'c';
+      }
+      return '';
+    }
+    function drawMatrix() {
+      const placed = new Set(['1,1']);
+      const choices = new Map();
+      built.events.forEach((e, index) => {
+        if (index < model.step || model.final) {
+          placed.add(e.row + ',' + e.col);
+          if (e.kind === 'diagonal') placed.add(e.row + ',' + (e.row - 1));
+        }
+        choices.set(e.row + ',' + e.col, e);
+      });
+      const focus = model.final ? null : built.events[Math.max(0, model.step - 1)];
+      let html = '<table aria-label="' + (model.final ? 'Final F-matrix' : 'Partially constructed F-matrix') + '"><thead><tr><th></th>';
+      for (let j = 1; j <= built.m; j++) html += '<th scope="col">' + j + '</th>';
+      html += '</tr></thead><tbody>';
+      for (let i = 1; i <= built.m; i++) {
+        html += '<tr><th scope="row">' + i + '</th>';
+        for (let j = 1; j <= built.m; j++) {
+          if (j > i) { html += '<td></td>'; continue; }
+          const key = i + ',' + j, visible = placed.has(key);
+          const e = choices.get(key);
+          const r = role(focus, i, j);
+          const color = !model.final && visible && e ? (e.forced ? 'forced' : e.bit ? 'upper' : 'lower') : '';
+          const cls = 'cell ' + (visible ? color : 'pending') + (r ? ' role-' + r : '');
+          const value = visible ? built.F[i][j] : r === 'x' ? '?' : '·';
+          html += '<td><div class="' + cls + '" aria-label="F(' + i + ',' + j + ') ' + (visible ? value : 'pending') + '">' + value + '</div></td>';
+        }
+        html += '</tr>';
+      }
+      matrix.innerHTML = html + '</tbody></table>';
+    }
+    function render() {
+      const total = built.events.length;
+      const diagonal = built.D.length;
+      $('progress').textContent = model.final
+        ? 'Final matrix · ' + diagonal + ' diagonal and ' + built.R.length + ' remaining positions'
+        : 'Step ' + model.step + ' of ' + total + ' · ' + (model.step < diagonal ? 'diagonal' : 'remaining entries');
+      workspace.classList.toggle('final', model.final);
+      details.hidden = model.final;
+      $('legend').hidden = model.final;
+      finalCodes.hidden = !model.final;
+      if (model.final) {
+        finalCodes.innerHTML = '<h2>Unique encoding</h2>' +
+          '<div class="code-line"><strong>D</strong><code>(' + built.D.join(', ') + ')</code></div>' +
+          '<div class="code-line"><strong>R</strong><code>(' + (built.R.length ? built.R.join(', ') : '∅') + ')</code></div>' +
+          '<div class="final-note">1/2 marks a forced position. Only 0 and 1 represent choices.</div>';
+      } else {
+        const index = model.step === 0 ? 0 : model.step - 1;
+        details.innerHTML = describe(built.events[index], model.step > 0);
+      }
+      drawMatrix();
+      first.disabled = !model.final && model.step === 0;
+      previous.disabled = !model.final && model.step === 0;
+      next.disabled = model.final;
+      next.textContent = model.step === total ? 'View final' : 'Next entry';
+      finish.disabled = model.final;
+      updateCounts();
+    }
+    function generate() {
+      const n = Number(nInput.value), dBits = cleanBits(dInput.value), rBits = cleanBits(rInput.value);
+      const message = validate(n, dBits, rBits);
+      setError(message);
+      if (message) return;
+      try {
+        const result = build(n, dBits, rBits);
+        built = result;
+        model = { n, dBits, rBits, step: 0, final: false };
+        dInput.value = dBits;
+        rInput.value = rBits;
+        render();
+      } catch (e) { setError(e.message); }
+    }
+    $('generate').addEventListener('click', generate);
+    for (const el of [dInput, rInput, nInput]) {
+      el.addEventListener('input', updateCounts);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') generate(); });
+    }
+    nInput.addEventListener('change', () => {
+      const n = Number(nInput.value);
+      if (!Number.isInteger(n) || n < 2 || n > 10) { setError('Choose a whole number of leaves from 2 to 10.'); return; }
+      const c = counts(n);
+      dInput.value = '0'.repeat(c.diagonal);
+      rInput.value = '0'.repeat(c.rest);
+      generate();
+    });
+    first.addEventListener('click', () => { model.step = 0; model.final = false; render(); });
+    previous.addEventListener('click', () => {
+      if (model.final) model.final = false;
+      else if (model.step > 0) model.step--;
+      render();
+    });
+    next.addEventListener('click', () => {
+      if (model.step < built.events.length) model.step++;
+      else model.final = true;
+      render();
+    });
+    finish.addEventListener('click', () => { model.step = built.events.length; model.final = true; render(); });
+    built = build(model.n, model.dBits, model.rBits);
+    render();
+  })();
+  </script>
+</body>
+</html>

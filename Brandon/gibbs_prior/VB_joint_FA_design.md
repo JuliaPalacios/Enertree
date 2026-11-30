@@ -104,7 +104,7 @@ bottom row are fixed as score gauges. MCMC ESS and agreement among chains
 must be checked separately from topology fit.
 
 `exact_compare_VB_joint_FA.R` reads the saved six-tip A-only fit at
-`logs/VB_master_A/n6_initbeta_0p1/result.rds`. It uses exactly the same
+`logs/VB_master_A/n6_initbeta_0p1_original_two/result.rds`. It uses exactly the same
 sequences, coalescent times, mutation rate, UPGMA A center, and starting A
 weight `beta = 0.1`. It evaluates all 2,700 fixed-time posterior states.
 The joint fit runs in memory; the script writes only the four-panel PNG at

@@ -1,0 +1,3 @@
+"sample","chain","n_draws","rf_ess","cherries_ess","min_clade_ess","median_clade_ess","n_varying_clades"
+"A-matrix VI","1",10000,6340.33593252941,8090.76808247156,1491.67140399229,5185.28938190326,29
+"BEAST","1",10001,10001,10001,10001,10001,6

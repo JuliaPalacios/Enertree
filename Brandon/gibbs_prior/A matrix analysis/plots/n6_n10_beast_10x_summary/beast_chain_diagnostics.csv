@@ -1,0 +1,3 @@
+"n_tips","n_logged_trees","distinct_ranked_histories","mode_frequency","first_vs_second_half_total_variation","sequence_log_likelihood_ess","additional_burnin_trees"
+6,10001,10,0.757124287571243,0.00584767046590678,10000.9999999995,0
+10,10001,4,0.561843815618438,0.00365226954609082,10001.0000000007,0

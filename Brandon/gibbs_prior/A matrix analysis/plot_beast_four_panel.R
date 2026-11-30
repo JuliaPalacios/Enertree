@@ -7,7 +7,7 @@
 # call plot_beast_four_panel("EXPERIMENT_ID").
 
 # Edit this for RStudio's Run button. A command-line ID takes precedence.
-experiment_id <- "n10_initbeta_0p5"
+experiment_id <- "n10_initbeta_0p5_original_two"
 
 plot_source <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 plot_console_run <- FALSE

@@ -1,13 +1,13 @@
-# Export sequences and fresh trees sampled at the fitted final A-matrix weights.
+# Export sequences and 10,000 fresh trees sampled at the fitted final A-matrix weights.
 # Run with:
 # Rscript "Brandon/gibbs_prior/A matrix analysis/export_final_A_samples.R"
 # An optional first argument selects an experiment ID, result.rds file, or its containing folder.
 # An optional second argument selects the output directory.
 
 # Edit this when running the whole file with RStudio's Run button.
-# Example: experiment_id <- "n6_initbeta_0p01"
+# Example: experiment_id <- "n6_initbeta_0p01_original_two"
 # A command-line experiment argument takes precedence over this setting.
-experiment_id <- "n10_initbeta_0p01"
+experiment_id <- "n10_initbeta_0p01_original_two"
 
 a_export_source_file <- tryCatch(sys.frame(1L)$ofile, error = function(e) NULL)
 a_export_console_run <- FALSE
@@ -70,7 +70,7 @@ find_A_result <- function(path = NULL) {
 }
 
 export_final_A_samples <- function(result_path = NULL, output_dir = NULL,
-                                   n_samples = 1000L, seed = 20261024L) {
+                                   n_samples = 10000L, seed = 20261024L) {
   if (length(n_samples) != 1L || !is.finite(n_samples) ||
       n_samples != as.integer(n_samples) || n_samples < 1L) {
     stop("n_samples must be a positive integer.")

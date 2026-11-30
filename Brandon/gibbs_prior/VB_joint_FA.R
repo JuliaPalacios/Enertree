@@ -279,8 +279,8 @@ if (sys.nframe() == 0L) {
   } else {
     stop("Usage: Rscript VB_joint_FA.R [output_dir] or Rscript VB_joint_FA.R --name NAME")
   }
-  data_dir <- file.path(fa_source_dir, "A matrix analysis", "outputs", "n10_initbeta_0p01")
-  previous <- readRDS(file.path(fa_source_dir, "logs", "VB_master_A", "n10_initbeta_0p01", "result.rds"))
+  data_dir <- file.path(fa_source_dir, "A matrix analysis", "outputs", "n10_initbeta_0p01_original_two")
+  previous <- readRDS(file.path(fa_source_dir, "logs", "VB_master_A", "n10_initbeta_0p01_original_two", "result.rds"))
   sequences <- phangorn::as.phyDat(ape::read.FASTA(file.path(data_dir, "sequences.fasta")))
   stopifnot(identical(sequences, previous$sequences))
   fit <- fa_fit(sequences, previous$coal_times, rate = previous$config$rate,

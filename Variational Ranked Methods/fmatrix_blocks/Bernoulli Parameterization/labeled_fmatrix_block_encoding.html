@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.24">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>labeled_fmatrix_block_encoding</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="labeled_fmatrix_block_encoding_files/libs/clipboard/clipboard.min.js"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/popper.min.js"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="labeled_fmatrix_block_encoding_files/libs/quarto-html/anchor.min.js"></script>
+<link href="labeled_fmatrix_block_encoding_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="labeled_fmatrix_block_encoding_files/libs/quarto-html/quarto-syntax-highlighting-dc55a5b9e770e841cd82e46aadbfb9b0.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="labeled_fmatrix_block_encoding_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="labeled_fmatrix_block_encoding_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="labeled_fmatrix_block_encoding_files/libs/bootstrap/bootstrap-d6a003b94517c951b2d65075d42fb01b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+
+
+
+<section id="binary-encoding-of-labeled-f-matrices" class="level1">
+<h1>Binary encoding of labeled F-matrices</h1>
+<section id="matrix-and-block-layout" class="level2">
+<h2 class="anchored" data-anchor-id="matrix-and-block-layout">Matrix and block layout</h2>
+<p>Let <span class="math inline">\(n\)</span> be the number of labeled leaves, and fix their order <span class="math inline">\(\ell_1,\ldots,\ell_n\)</span>. Put <span class="math inline">\(h=n-1\)</span>. We use a <span class="math inline">\((2n-2)\times(2n-2)\)</span> heterochronous F-matrix with the block form</p>
+<p><span class="math display">\[
+\mathcal F=
+\begin{pmatrix}
+F &amp; 0\\
+B &amp; C
+\end{pmatrix},
+\qquad F,B,C\in\mathbb Z_{\geq0}^{\,h\times h}.
+\]</span></p>
+<p>We call the upper-left block the <strong>F block</strong>; it is called <code>A</code> in the current code. It records the ranked tree shape. The lower-left <strong>B block</strong> records how the leaves, in the fixed label order, attach to that shape. The upper-right block is zero because <span class="math inline">\(\mathcal F\)</span> is lower triangular, and <span class="math inline">\(C\)</span> is determined by <span class="math inline">\(n\)</span>. Thus our encoding will have one string for <span class="math inline">\(F\)</span> and one for <span class="math inline">\(B\)</span>.</p>
+<p>There are <span class="math inline">\(n\)</span> leaf sampling events, but the final event has no subsequent matrix interval. Its placement is implicit in the completed matrix.</p>
+</section>
+<section id="fixed-diagonal-subdiagonal-and-c-block" class="level2">
+<h2 class="anchored" data-anchor-id="fixed-diagonal-subdiagonal-and-c-block">Fixed diagonal, subdiagonal, and C block</h2>
+<p>Let <span class="math inline">\(d_i=\mathcal F_{i,i}\)</span>, with <span class="math inline">\(m=2n-2\)</span>. In this labeled-tree construction, the diagonal is fixed:</p>
+<p><span class="math display">\[
+(d_1,\ldots,d_m)=(2,3,\ldots,n,n-1,\ldots,1).
+\]</span></p>
+<p>Thus the F-block diagonal increases to <span class="math inline">\(n\)</span>, and the diagonal in the sampling portion decreases to <span class="math inline">\(1\)</span>. For example, <span class="math inline">\(n=4\)</span> gives <span class="math inline">\((2,3,4,3,2,1)\)</span>. Every subdiagonal entry is also fixed:</p>
+<p><span class="math display">\[
+\mathcal F_{i,i-1}=d_{i-1}-1,\qquad 2\leq i\leq m.
+\]</span></p>
+<p>The C block needs no choices. With rows and columns numbered <span class="math inline">\(1,\ldots,n-1\)</span> <em>within C</em>, its entries are</p>
+<p><span class="math display">\[
+C_{r,s}=
+\begin{cases}
+n-r,&amp;s\leq r,\\
+0,&amp;s&gt;r.
+\end{cases}
+\]</span></p>
+<p>This leaves the nonfixed entries of the F and B blocks for the binary encoding.</p>
+</section>
+<section id="filling-the-f-and-b-blocks" class="level2">
+<h2 class="anchored" data-anchor-id="filling-the-f-and-b-blocks">Filling the F and B blocks</h2>
+<p>We follow the heterochronous entry-by-entry construction of <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12636760/">Jennings-Shaffer and coauthors, Proposition 1</a>, specialized to the fixed diagonal above. The diagonal and subdiagonal are supplied in advance. We fill the other entries row by row, from left to right; entries of the C block are already fixed.</p>
+<p>For an entry <span class="math inline">\(x=\mathcal F_{i,j}\)</span> with <span class="math inline">\(1\leq j\leq i-2\)</span>, write</p>
+<p><span class="math display">\[
+a=\mathcal F_{i,j-1},\qquad
+b=\mathcal F_{i-1,j},\qquad
+c=\mathcal F_{i-1,j-1}.
+\]</span></p>
+<p>In the first column, <span class="math inline">\(a\)</span> and <span class="math inline">\(c\)</span> are virtual boundary values:</p>
+<p><span class="math display">\[
+\boxed{a=c=0\qquad\text{when }j=1.}
+\]</span></p>
+<p>The row, column, and corner conditions give the usual candidate bounds</p>
+<p><span class="math display">\[
+L=\max\{a,\ b-1,\ a+b-c-1\},\qquad
+U=\min\{b,\ a+b-c\}.
+\]</span></p>
+<p>The heterochronous construction requires one additional rule. With <span class="math inline">\(d_{i-1}=\mathcal F_{i-1,i-1}\)</span>,</p>
+<p><span class="math display">\[
+x=
+\begin{cases}
+d_{i-1}-1, &amp; b=d_{i-1},\\
+L\ \text{or}\ U, &amp; b&lt;d_{i-1}.
+\end{cases}
+\]</span></p>
+<p>If <span class="math inline">\(L=U\)</span> in the second case, that entry is also forced. The reason for the extra rule is the fixed subdiagonal <span class="math inline">\(\mathcal F_{i,i-1}=d_{i-1}-1\)</span> to the right of <span class="math inline">\(x\)</span>. Row monotonicity requires <span class="math inline">\(x\leq d_{i-1}-1\)</span>. When <span class="math inline">\(b=d_{i-1}\)</span>, the column rule also requires <span class="math inline">\(x\geq b-1=d_{i-1}-1\)</span>, so equality is unavoidable.</p>
+<section id="the-counterexample-still-applies" class="level3">
+<h3 class="anchored" data-anchor-id="the-counterexample-still-applies">The counterexample still applies</h3>
+<p>For <span class="math inline">\(n=3\)</span>, the fixed diagonal is <span class="math inline">\((2,3,2,1)\)</span>. Consider the B-block entry <span class="math inline">\(x=\mathcal F_{4,2}\)</span> in</p>
+<p><span class="math display">\[
+\mathcal F=
+\begin{pmatrix}
+2&amp;0&amp;0&amp;0\\
+1&amp;3&amp;0&amp;0\\
+0&amp;2&amp;2&amp;0\\
+0&amp;x&amp;1&amp;1
+\end{pmatrix}.
+\]</span></p>
+<p>Here <span class="math inline">\(a=0\)</span>, <span class="math inline">\(b=2\)</span>, <span class="math inline">\(c=0\)</span>, and <span class="math inline">\(d_3=2\)</span>, giving</p>
+<p><span class="math display">\[
+L=\max\{0,1,1\}=1,\qquad U=\min\{2,2\}=2.
+\]</span></p>
+<p>Choosing <span class="math inline">\(U=2\)</span> would make the last row <span class="math inline">\((0,2,1,1)\)</span>, which decreases before its fixed subdiagonal entry <span class="math inline">\(1\)</span>. The extra rule instead forces <span class="math inline">\(x=d_3-1=1\)</span>.</p>
+</section>
+<section id="folding-the-extra-rule-into-the-upper-bound" class="level3">
+<h3 class="anchored" data-anchor-id="folding-the-extra-rule-into-the-upper-bound">Folding the extra rule into the upper bound</h3>
+<p>Define</p>
+<p><span class="math display">\[
+U^\star=\min\{U,\ d_{i-1}-1\}
+=\min\{b,\ a+b-c,\ d_{i-1}-1\}.
+\]</span></p>
+<p>If <span class="math inline">\(b&lt;d_{i-1}\)</span>, then <span class="math inline">\(U\leq b\leq d_{i-1}-1\)</span>, so <span class="math inline">\(U^\star=U\)</span>: neither original choice changes.</p>
+<p>If <span class="math inline">\(b=d_{i-1}\)</span>, put <span class="math inline">\(s=b-1=d_{i-1}-1\)</span>. The previously filled entry <span class="math inline">\(a\)</span> already obeys the row ceiling <span class="math inline">\(a\leq s\)</span>. The column rule at <span class="math inline">\(a\)</span> gives <span class="math inline">\(c-1\leq a\leq c\)</span>. Therefore</p>
+<p><span class="math display">\[
+L=\max\{a,\ s,\ a+b-c-1\}=s,
+\]</span></p>
+<p>since <span class="math inline">\(a\leq s\)</span> and <span class="math inline">\(a+b-c-1\leq b-1=s\)</span>. Because <span class="math inline">\(a\)</span> is an integer and <span class="math inline">\(c-1\leq a\leq c\)</span>, either <span class="math inline">\(a=c-1\)</span> or <span class="math inline">\(a=c\)</span>. In the first case <span class="math inline">\(U=b-1\)</span>; in the second <span class="math inline">\(U=b\)</span>. Thus</p>
+<p><span class="math display">\[
+U^\star=\min\{U,s\}=s=L.
+\]</span></p>
+<p>The clipped bound is exactly the <strong>lower</strong> candidate. It creates a tie when the original upper candidate was invalid and preserves a tie if the entry was already forced. Consequently, we may use <span class="math inline">\(L\)</span> and <span class="math inline">\(U^\star\)</span> throughout the construction, choosing one of them when they differ and recording a forced entry when they are equal.</p>
+<p>In the F block, the clipping cannot change either candidate. A nonfixed F-block entry has <span class="math inline">\(3\leq i\leq h\)</span> and <span class="math inline">\(1\leq j\leq i-2\)</span>. Its upper neighbor <span class="math inline">\(b=F_{i-1,j}\)</span> is at or to the left of the previous row’s fixed subdiagonal. Row monotonicity and the increasing diagonal give</p>
+<p><span class="math display">\[
+b\leq F_{i-1,i-2}=d_{i-2}-1=i-2
+&lt;i-1=d_{i-1}-1.
+\]</span></p>
+<p>Because <span class="math inline">\(U\leq b\)</span>, we have <span class="math inline">\(U&lt;d_{i-1}-1\)</span> and hence <span class="math inline">\(U^\star=U\)</span>. In particular, <span class="math inline">\(b=d_{i-1}\)</span> cannot occur in the F block. The extra ceiling can matter only in the B block, after the diagonal has started decreasing.</p>
+</section>
+</section>
+<section id="encoding-the-f-block" class="level2">
+<h2 class="anchored" data-anchor-id="encoding-the-f-block">Encoding the F block</h2>
+<p>The F-block diagonal and subdiagonal are fixed. Its remaining entries are the positions</p>
+<p><span class="math display">\[
+(i,j)\quad\text{with}\quad 3\leq i\leq h=n-1,\qquad 1\leq j\leq i-2.
+\]</span></p>
+<p>We fill them in row order, from left to right within each row. Their number is</p>
+<p><span class="math display">\[
+K_F=\sum_{i=3}^{h}(i-2)
+=\frac{(h-1)(h-2)}{2}
+=\boxed{\frac{(n-2)(n-3)}{2}}.
+\]</span></p>
+<p>Assign one input bit <span class="math inline">\(q_{i,j}\)</span> to each position. Compute <span class="math inline">\(L\)</span> and <span class="math inline">\(U\)</span> from the entries already filled and set</p>
+<p><span class="math display">\[
+F_{i,j}=
+\begin{cases}
+L,&amp;q_{i,j}=0,\\
+U,&amp;q_{i,j}=1.
+\end{cases}
+\]</span></p>
+<p>Here <span class="math inline">\(U^\star=U\)</span>, as shown above. If <span class="math inline">\(L=U\)</span>, either bit produces the same forced entry. Thus a binary input string of length <span class="math inline">\(K_F\)</span> generates an F block, but distinct strings can generate the same block.</p>
+<p>For a completed F block, replace each ineffective bit by <span class="math inline">\(\tfrac12\)</span> to obtain its <strong>unique encoding</strong>:</p>
+<p><span class="math display">\[
+e_{i,j}=
+\begin{cases}
+\tfrac12,&amp;L=U,\\
+0,&amp;L&lt;U\text{ and }F_{i,j}=L,\\
+1,&amp;L&lt;U\text{ and }F_{i,j}=U.
+\end{cases}
+\]</span></p>
+<p>Reading these symbols in fill order gives one encoding for each valid F block. The symbol <span class="math inline">\(\tfrac12\)</span> marks a forced value, not an additional choice.</p>
+</section>
+<section id="encoding-the-b-block" class="level2">
+<h2 class="anchored" data-anchor-id="encoding-the-b-block">Encoding the B block</h2>
+<p>Let <span class="math inline">\(r=1,\ldots,h\)</span> number rows <em>within B</em>, so B row <span class="math inline">\(r\)</span> is row <span class="math inline">\(i=h+r\)</span> of the full matrix. We first fill B’s last column, <span class="math inline">\(j=h=n-1\)</span>, without any binary choices. Its top entry is the fixed subdiagonal entry</p>
+<p><span class="math display">\[
+B_{1,h}=\mathcal F_{h+1,h}=d_h-1=n-1.
+\]</span></p>
+<p>The column rule says that the entry below <span class="math inline">\(B_{1,h}\)</span> is either <span class="math inline">\(n-1\)</span> or <span class="math inline">\(n-2\)</span>. The first column of <span class="math inline">\(C\)</span> is <span class="math inline">\((n-1,n-2,\ldots,1)^{\mathsf T}\)</span>. In the second B row, the entry immediately to the right is <span class="math inline">\(C_{2,1}=n-2\)</span>, so row monotonicity rules out <span class="math inline">\(n-1\)</span>. Thus <span class="math inline">\(B_{2,h}=n-2\)</span>.</p>
+<p>The same argument continues down the column. If <span class="math inline">\(B_{r-1,h}=n-r+1\)</span>, the column rule gives <span class="math inline">\(B_{r,h}\in\{n-r,n-r+1\}\)</span>, while the entry immediately to its right is <span class="math inline">\(C_{r,1}=n-r\)</span>. Row monotonicity gives <span class="math inline">\(B_{r,h}\leq n-r\)</span>. Therefore</p>
+<p><span class="math display">\[
+\boxed{B_{r,h}=n-r,\qquad r=1,\ldots,h.}
+\]</span></p>
+<p>For example, when <span class="math inline">\(n=4\)</span>, B’s last column is <span class="math inline">\((3,2,1)^{\mathsf T}\)</span>. We fill this entire column in advance, just as we fill the diagonal and subdiagonal in advance. None of its entries are encoded.</p>
+<p>Only the entries in the first <span class="math inline">\(h-1=n-2\)</span> columns of B are encoded. We fill them row by row, from left to right within each row:</p>
+<p><span class="math display">\[
+(r,j)\quad\text{with}\quad 1\leq r\leq h=n-1,\qquad 1\leq j\leq h-1=n-2.
+\]</span></p>
+<p>The B string therefore has length</p>
+<p><span class="math display">\[
+K_B=h(h-1)=\boxed{(n-1)(n-2)}.
+\]</span></p>
+<p>At <span class="math inline">\(x=B_{r,j}=\mathcal F_{h+r,j}\)</span>, compute <span class="math inline">\(L\)</span> and <span class="math inline">\(U^\star\)</span> from the full matrix as in the preceding section. The row above lies in F when <span class="math inline">\(r=1\)</span> and in B when <span class="math inline">\(r&gt;1\)</span>. An input bit <span class="math inline">\(q^B_{r,j}\)</span> selects</p>
+<p><span class="math display">\[
+B_{r,j}=
+\begin{cases}
+L,&amp;q^B_{r,j}=0,\\
+U^\star,&amp;q^B_{r,j}=1.
+\end{cases}
+\]</span></p>
+<p>If <span class="math inline">\(L=U^\star\)</span>, either bit gives the same forced entry; the unique encoding records <span class="math inline">\(\tfrac12\)</span> at that position, and otherwise records <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span> according to the selected value. The fixed last column has no symbols. Although it is filled in advance, the clipping remains necessary for entries to its left: in B row <span class="math inline">\(r\)</span>, <span class="math inline">\(d_{h+r-1}-1=n-r=B_{r,h}\)</span>, so <span class="math inline">\(U^\star\)</span> enforces the row ceiling set by that last-column entry.</p>
+</section>
+<section id="reconstructing-the-full-matrix" class="level2">
+<h2 class="anchored" data-anchor-id="reconstructing-the-full-matrix">Reconstructing the full matrix</h2>
+<p>Take two binary input strings, <span class="math inline">\(q^F\in\{0,1\}^{K_F}\)</span> and <span class="math inline">\(q^B\in\{0,1\}^{K_B}\)</span>. First place every fixed entry: the diagonal, subdiagonal, zero upper-right block, C block, and B’s last column. Then read <span class="math inline">\(q^F\)</span> while filling the remaining F entries in row order, followed by <span class="math inline">\(q^B\)</span> while filling the first <span class="math inline">\(n-2\)</span> columns of B in row order. Each bit selects the lower or upper candidate defined above for its block.</p>
+<p>Together, the two strings have length</p>
+<p><span class="math display">\[
+K=K_F+K_B
+=\frac{(n-2)(n-3)}{2}+(n-1)(n-2)
+=\boxed{\frac{(n-2)(3n-5)}{2}}.
+\]</span></p>
+<p>This counts the matrix entries assigned input bits. A bit has no effect whenever its two candidate values coincide.</p>
+<p>After constructing the matrix, replace each ineffective bit with <span class="math inline">\(\tfrac12\)</span>. This gives the pair of unique encodings <span class="math inline">\((e^F,e^B)\)</span>. Conversely, this pair reconstructs the matrix: the fixed entries are known, and at each remaining position the earlier entries determine <span class="math inline">\(L\)</span> and the applicable upper bound, while the next symbol determines the value. Thus a valid completed matrix has exactly one such encoding pair, even though several raw binary input pairs may generate it.</p>
+</section>
+<section id="probability-and-likelihood" class="level2">
+<h2 class="anchored" data-anchor-id="probability-and-likelihood">Probability and likelihood</h2>
+<p>Concatenate the two unique encodings in fill order as <span class="math inline">\(e=(e_1,\ldots,e_K)=(e^F,e^B)\)</span>. Let <span class="math inline">\(p_k\in[0,1]\)</span> be the probability that input bit <span class="math inline">\(k\)</span> is <span class="math inline">\(1\)</span>, which selects the upper candidate when the candidates differ; bit <span class="math inline">\(0\)</span> has probability <span class="math inline">\(1-p_k\)</span> and selects the lower candidate. Suppose the input bits are drawn independently. Then the probability of a completed matrix is</p>
+<p><span class="math display">\[
+P(\mathcal F\mid p_1,\ldots,p_K)
+=\prod_{k:e_k=0}(1-p_k)
+\prod_{k:e_k=1}p_k.
+\]</span></p>
+<p>Entries marked <span class="math inline">\(\tfrac12\)</span> contribute a factor of <span class="math inline">\(1\)</span>: both bit values produce the same entry, and their probabilities sum to <span class="math inline">\((1-p_k)+p_k=1\)</span>. Fixed entries, including B’s last column, have no input bits or probability parameters. The B choices are made after F is built, so their candidate values depend on F, but the same product applies to the sequential construction.</p>
+<p>With <span class="math inline">\(p=(p_1,\ldots,p_K)\)</span> fixed, this expression is the <strong>probability</strong> assigned to the completed matrix and its corresponding labeled ranked tree for the fixed leaf order. With the matrix observed and <span class="math inline">\(p\)</span> treated as parameters, the same expression is its <strong>likelihood</strong>, <span class="math inline">\(\mathcal L(p;\mathcal F)\)</span>.</p>
+</section>
+<section id="interactive-construction" class="level2">
+<h2 class="anchored" data-anchor-id="interactive-construction">Interactive construction</h2>
+<p>Choose <span class="math inline">\(n\)</span> and enter separate binary strings for F and B. The diagonal, subdiagonal, C block, and B’s last column appear immediately. Step through the encoded entries one at a time or jump to the completed matrix. The final view shows both unique encodings, with forced entries marked <span class="math inline">\(\tfrac12\)</span>.</p>
+<iframe src="labeled-f-matrix-builder.html" title="Interactive labeled F-matrix builder" style="width: 100%; height: 1050px; border: 0;">
+</iframe>
+<p><a href="labeled-f-matrix-builder.html" target="_blank" rel="noopener">Open the interactive builder in its own window</a></p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

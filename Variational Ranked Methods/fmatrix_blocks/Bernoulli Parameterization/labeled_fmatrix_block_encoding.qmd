@@ -1,0 +1,258 @@
+# Binary encoding of labeled F-matrices
+
+## Matrix and block layout
+
+Let $n$ be the number of labeled leaves, and fix their order $\ell_1,\ldots,\ell_n$. Put $h=n-1$. We use a $(2n-2)\times(2n-2)$ heterochronous F-matrix with the block form
+
+$$
+\mathcal F=
+\begin{pmatrix}
+F & 0\\
+B & C
+\end{pmatrix},
+\qquad F,B,C\in\mathbb Z_{\geq0}^{\,h\times h}.
+$$
+
+We call the upper-left block the **F block**; it is called `A` in the current code. It records the ranked tree shape. The lower-left **B block** records how the leaves, in the fixed label order, attach to that shape. The upper-right block is zero because $\mathcal F$ is lower triangular, and $C$ is determined by $n$. Thus our encoding will have one string for $F$ and one for $B$.
+
+There are $n$ leaf sampling events, but the final event has no subsequent matrix interval. Its placement is implicit in the completed matrix.
+
+## Fixed diagonal, subdiagonal, and C block
+
+Let $d_i=\mathcal F_{i,i}$, with $m=2n-2$. In this labeled-tree construction, the diagonal is fixed:
+
+$$
+(d_1,\ldots,d_m)=(2,3,\ldots,n,n-1,\ldots,1).
+$$
+
+Thus the F-block diagonal increases to $n$, and the diagonal in the sampling portion decreases to $1$. For example, $n=4$ gives $(2,3,4,3,2,1)$. Every subdiagonal entry is also fixed:
+
+$$
+\mathcal F_{i,i-1}=d_{i-1}-1,\qquad 2\leq i\leq m.
+$$
+
+The C block needs no choices. With rows and columns numbered $1,\ldots,n-1$ *within C*, its entries are
+
+$$
+C_{r,s}=
+\begin{cases}
+n-r,&s\leq r,\\
+0,&s>r.
+\end{cases}
+$$
+
+This leaves the nonfixed entries of the F and B blocks for the binary encoding.
+
+## Filling the F and B blocks
+
+We follow the heterochronous entry-by-entry construction of [Jennings-Shaffer and coauthors, Proposition 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC12636760/), specialized to the fixed diagonal above. The diagonal and subdiagonal are supplied in advance. We fill the other entries row by row, from left to right; entries of the C block are already fixed.
+
+For an entry $x=\mathcal F_{i,j}$ with $1\leq j\leq i-2$, write
+
+$$
+a=\mathcal F_{i,j-1},\qquad
+b=\mathcal F_{i-1,j},\qquad
+c=\mathcal F_{i-1,j-1}.
+$$
+
+In the first column, $a$ and $c$ are virtual boundary values:
+
+$$
+\boxed{a=c=0\qquad\text{when }j=1.}
+$$
+
+The row, column, and corner conditions give the usual candidate bounds
+
+$$
+L=\max\{a,\ b-1,\ a+b-c-1\},\qquad
+U=\min\{b,\ a+b-c\}.
+$$
+
+The heterochronous construction requires one additional rule. With $d_{i-1}=\mathcal F_{i-1,i-1}$,
+
+$$
+x=
+\begin{cases}
+d_{i-1}-1, & b=d_{i-1},\\
+L\ \text{or}\ U, & b<d_{i-1}.
+\end{cases}
+$$
+
+If $L=U$ in the second case, that entry is also forced. The reason for the extra rule is the fixed subdiagonal $\mathcal F_{i,i-1}=d_{i-1}-1$ to the right of $x$. Row monotonicity requires $x\leq d_{i-1}-1$. When $b=d_{i-1}$, the column rule also requires $x\geq b-1=d_{i-1}-1$, so equality is unavoidable.
+
+### The counterexample still applies
+
+For $n=3$, the fixed diagonal is $(2,3,2,1)$. Consider the B-block entry $x=\mathcal F_{4,2}$ in
+
+$$
+\mathcal F=
+\begin{pmatrix}
+2&0&0&0\\
+1&3&0&0\\
+0&2&2&0\\
+0&x&1&1
+\end{pmatrix}.
+$$
+
+Here $a=0$, $b=2$, $c=0$, and $d_3=2$, giving
+
+$$
+L=\max\{0,1,1\}=1,\qquad U=\min\{2,2\}=2.
+$$
+
+Choosing $U=2$ would make the last row $(0,2,1,1)$, which decreases before its fixed subdiagonal entry $1$. The extra rule instead forces $x=d_3-1=1$.
+
+### Folding the extra rule into the upper bound
+
+Define
+
+$$
+U^\star=\min\{U,\ d_{i-1}-1\}
+=\min\{b,\ a+b-c,\ d_{i-1}-1\}.
+$$
+
+If $b<d_{i-1}$, then $U\leq b\leq d_{i-1}-1$, so $U^\star=U$: neither original choice changes.
+
+If $b=d_{i-1}$, put $s=b-1=d_{i-1}-1$. The previously filled entry $a$ already obeys the row ceiling $a\leq s$. The column rule at $a$ gives $c-1\leq a\leq c$. Therefore
+
+$$
+L=\max\{a,\ s,\ a+b-c-1\}=s,
+$$
+
+since $a\leq s$ and $a+b-c-1\leq b-1=s$. Because $a$ is an integer and $c-1\leq a\leq c$, either $a=c-1$ or $a=c$. In the first case $U=b-1$; in the second $U=b$. Thus
+
+$$
+U^\star=\min\{U,s\}=s=L.
+$$
+
+The clipped bound is exactly the **lower** candidate. It creates a tie when the original upper candidate was invalid and preserves a tie if the entry was already forced. Consequently, we may use $L$ and $U^\star$ throughout the construction, choosing one of them when they differ and recording a forced entry when they are equal.
+
+In the F block, the clipping cannot change either candidate. A nonfixed F-block entry has $3\leq i\leq h$ and $1\leq j\leq i-2$. Its upper neighbor $b=F_{i-1,j}$ is at or to the left of the previous row's fixed subdiagonal. Row monotonicity and the increasing diagonal give
+
+$$
+b\leq F_{i-1,i-2}=d_{i-2}-1=i-2
+<i-1=d_{i-1}-1.
+$$
+
+Because $U\leq b$, we have $U<d_{i-1}-1$ and hence $U^\star=U$. In particular, $b=d_{i-1}$ cannot occur in the F block. The extra ceiling can matter only in the B block, after the diagonal has started decreasing.
+
+## Encoding the F block
+
+The F-block diagonal and subdiagonal are fixed. Its remaining entries are the positions
+
+$$
+(i,j)\quad\text{with}\quad 3\leq i\leq h=n-1,\qquad 1\leq j\leq i-2.
+$$
+
+We fill them in row order, from left to right within each row. Their number is
+
+$$
+K_F=\sum_{i=3}^{h}(i-2)
+=\frac{(h-1)(h-2)}{2}
+=\boxed{\frac{(n-2)(n-3)}{2}}.
+$$
+
+Assign one input bit $q_{i,j}$ to each position. Compute $L$ and $U$ from the entries already filled and set
+
+$$
+F_{i,j}=
+\begin{cases}
+L,&q_{i,j}=0,\\
+U,&q_{i,j}=1.
+\end{cases}
+$$
+
+Here $U^\star=U$, as shown above. If $L=U$, either bit produces the same forced entry. Thus a binary input string of length $K_F$ generates an F block, but distinct strings can generate the same block.
+
+For a completed F block, replace each ineffective bit by $\tfrac12$ to obtain its **unique encoding**:
+
+$$
+e_{i,j}=
+\begin{cases}
+\tfrac12,&L=U,\\
+0,&L<U\text{ and }F_{i,j}=L,\\
+1,&L<U\text{ and }F_{i,j}=U.
+\end{cases}
+$$
+
+Reading these symbols in fill order gives one encoding for each valid F block. The symbol $\tfrac12$ marks a forced value, not an additional choice.
+
+## Encoding the B block
+
+Let $r=1,\ldots,h$ number rows *within B*, so B row $r$ is row $i=h+r$ of the full matrix. We first fill B's last column, $j=h=n-1$, without any binary choices. Its top entry is the fixed subdiagonal entry
+
+$$
+B_{1,h}=\mathcal F_{h+1,h}=d_h-1=n-1.
+$$
+
+The column rule says that the entry below $B_{1,h}$ is either $n-1$ or $n-2$. The first column of $C$ is $(n-1,n-2,\ldots,1)^{\mathsf T}$. In the second B row, the entry immediately to the right is $C_{2,1}=n-2$, so row monotonicity rules out $n-1$. Thus $B_{2,h}=n-2$.
+
+The same argument continues down the column. If $B_{r-1,h}=n-r+1$, the column rule gives $B_{r,h}\in\{n-r,n-r+1\}$, while the entry immediately to its right is $C_{r,1}=n-r$. Row monotonicity gives $B_{r,h}\leq n-r$. Therefore
+
+$$
+\boxed{B_{r,h}=n-r,\qquad r=1,\ldots,h.}
+$$
+
+For example, when $n=4$, B's last column is $(3,2,1)^{\mathsf T}$. We fill this entire column in advance, just as we fill the diagonal and subdiagonal in advance. None of its entries are encoded.
+
+Only the entries in the first $h-1=n-2$ columns of B are encoded. We fill them row by row, from left to right within each row:
+
+$$
+(r,j)\quad\text{with}\quad 1\leq r\leq h=n-1,\qquad 1\leq j\leq h-1=n-2.
+$$
+
+The B string therefore has length
+
+$$
+K_B=h(h-1)=\boxed{(n-1)(n-2)}.
+$$
+
+At $x=B_{r,j}=\mathcal F_{h+r,j}$, compute $L$ and $U^\star$ from the full matrix as in the preceding section. The row above lies in F when $r=1$ and in B when $r>1$. An input bit $q^B_{r,j}$ selects
+
+$$
+B_{r,j}=
+\begin{cases}
+L,&q^B_{r,j}=0,\\
+U^\star,&q^B_{r,j}=1.
+\end{cases}
+$$
+
+If $L=U^\star$, either bit gives the same forced entry; the unique encoding records $\tfrac12$ at that position, and otherwise records $0$ or $1$ according to the selected value. The fixed last column has no symbols. Although it is filled in advance, the clipping remains necessary for entries to its left: in B row $r$, $d_{h+r-1}-1=n-r=B_{r,h}$, so $U^\star$ enforces the row ceiling set by that last-column entry.
+
+## Reconstructing the full matrix
+
+Take two binary input strings, $q^F\in\{0,1\}^{K_F}$ and $q^B\in\{0,1\}^{K_B}$. First place every fixed entry: the diagonal, subdiagonal, zero upper-right block, C block, and B's last column. Then read $q^F$ while filling the remaining F entries in row order, followed by $q^B$ while filling the first $n-2$ columns of B in row order. Each bit selects the lower or upper candidate defined above for its block.
+
+Together, the two strings have length
+
+$$
+K=K_F+K_B
+=\frac{(n-2)(n-3)}{2}+(n-1)(n-2)
+=\boxed{\frac{(n-2)(3n-5)}{2}}.
+$$
+
+This counts the matrix entries assigned input bits. A bit has no effect whenever its two candidate values coincide.
+
+After constructing the matrix, replace each ineffective bit with $\tfrac12$. This gives the pair of unique encodings $(e^F,e^B)$. Conversely, this pair reconstructs the matrix: the fixed entries are known, and at each remaining position the earlier entries determine $L$ and the applicable upper bound, while the next symbol determines the value. Thus a valid completed matrix has exactly one such encoding pair, even though several raw binary input pairs may generate it.
+
+## Probability and likelihood
+
+Concatenate the two unique encodings in fill order as $e=(e_1,\ldots,e_K)=(e^F,e^B)$. Let $p_k\in[0,1]$ be the probability that input bit $k$ is $1$, which selects the upper candidate when the candidates differ; bit $0$ has probability $1-p_k$ and selects the lower candidate. Suppose the input bits are drawn independently. Then the probability of a completed matrix is
+
+$$
+P(\mathcal F\mid p_1,\ldots,p_K)
+=\prod_{k:e_k=0}(1-p_k)
+ \prod_{k:e_k=1}p_k.
+$$
+
+Entries marked $\tfrac12$ contribute a factor of $1$: both bit values produce the same entry, and their probabilities sum to $(1-p_k)+p_k=1$. Fixed entries, including B's last column, have no input bits or probability parameters. The B choices are made after F is built, so their candidate values depend on F, but the same product applies to the sequential construction.
+
+With $p=(p_1,\ldots,p_K)$ fixed, this expression is the **probability** assigned to the completed matrix and its corresponding labeled ranked tree for the fixed leaf order. With the matrix observed and $p$ treated as parameters, the same expression is its **likelihood**, $\mathcal L(p;\mathcal F)$.
+
+## Interactive construction
+
+Choose $n$ and enter separate binary strings for F and B. The diagonal, subdiagonal, C block, and B's last column appear immediately. Step through the encoded entries one at a time or jump to the completed matrix. The final view shows both unique encodings, with forced entries marked $\tfrac12$.
+
+<iframe src="labeled-f-matrix-builder.html" title="Interactive labeled F-matrix builder" style="width: 100%; height: 1050px; border: 0;"></iframe>
+
+[Open the interactive builder in its own window](labeled-f-matrix-builder.html){target="_blank" rel="noopener"}

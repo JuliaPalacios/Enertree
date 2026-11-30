@@ -1,0 +1,5 @@
+"experiment_id","beta_init","n_beast","n_a_vi","beast_distinct_histories","a_vi_distinct_histories","shared_observed_histories","beast_mode_rooted_rf_to_true","a_vi_mode_rooted_rf_to_true","modal_rooted_rf","modal_differing_A_entries","beast_mode_log_sequence_likelihood","a_vi_mode_log_sequence_likelihood","clade_mae","beast_source","additional_beast_burnin_trees"
+"n20_initbeta_0p01_upgma_one",0.01,10001,10000,15,1313,0,0,24,24,138,-6189.70594727586,-6888.46009065174,0.212681661922303,"beast_references/n20_shared/beast_n20_10x-tree.trees",0
+"n20_initbeta_0p1_upgma_one",0.1,10001,10000,15,3451,0,0,26,26,97,-6189.70594727586,-6942.28166391714,0.117964404363135,"beast_references/n20_shared/beast_n20_10x-tree.trees",0
+"n20_initbeta_0p5_upgma_one",0.5,10001,10000,15,4813,0,0,16,16,59,-6189.70594727586,-6762.39841257297,0.127303550763805,"beast_references/n20_shared/beast_n20_10x-tree.trees",0
+"n20_initbeta_1_upgma_one",1,10001,10000,15,39,0,0,8,8,28,-6189.70594727586,-6392.15352948758,0.251310728927107,"beast_references/n20_shared/beast_n20_10x-tree.trees",0

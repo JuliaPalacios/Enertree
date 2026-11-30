@@ -1,0 +1,4 @@
+BEAST reference reused from the matching original two-chain VI experiment.
+Source: /Users/brandonmarks/Desktop/Research/Palacios Lab/Untitled/Enertree/Brandon/gibbs_prior/A matrix analysis/outputs/n10_initbeta_0p5_original_two
+The sequence alignment, fixed coalescent times, substitution model, and UPGMA starting tree are unchanged.
+No new BEAST run was performed for this one-chain VI fit.
